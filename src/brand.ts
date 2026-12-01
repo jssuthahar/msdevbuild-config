@@ -17,6 +17,24 @@ export const BRAND = {
   support: { url: 'https://buymeacoffee.com/jssuthahar', label: 'Buy me a coffee' },
 } as const;
 
+/**
+ * Google AdSense: one publisher account for every MSDEVBUILD site (approval is
+ * account-level and covers msdevbuild.com and its subdomains). `adsTxt` is the
+ * exact line every site must serve at /ads.txt. Ad *units* and placements stay
+ * in each site; only the account lives here.
+ */
+export const ADSENSE = {
+  client: 'ca-pub-3425499927549926',
+  adsTxt: 'google.com, pub-3425499927549926, DIRECT, f08c47fec0942fa0',
+} as const;
+
+/** Google Analytics 4 measurement id per site (each site is its own GA property / stream). */
+export const ANALYTICS = {
+  home: 'G-VDEZG46KTH',
+  blog: 'G-X0V2Y2GH4D',
+  azure: 'G-WE1YPG1387',
+} as const;
+
 export interface SocialLink {
   id: string;
   name: string;

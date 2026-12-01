@@ -11,7 +11,8 @@ skills and content guards live in the private `msdevbuild-tools` repo.
 | Path | What |
 |---|---|
 | `styles/tokens.css` | Brand colours, fonts and the light/dark tokens both sites share |
-| `src/brand.ts` | `BRAND` (name, brand line, author, links) and `SOCIAL` profiles |
+| `src/brand.ts` | `BRAND` (name, brand line, author, links), `SOCIAL` profiles, `ADSENSE` (publisher id + the `/ads.txt` line) and `ANALYTICS` (GA4 id per site) |
+| `components/SupportCoffee.astro` | Buy-me-a-coffee card (`variant="card"`) or slim strip (`variant="strip"`); switchable per site (`supportCoffee`) |
 | `src/firebase.ts` | `FIREBASE` web config for the shared project `msdevbuild-azure` (public identifiers; the API key stays in each site, see the file) |
 | `components/BrandLine.astro` | `MSDEVBUILD · Multi-Stack Dev Build`, inline or as a byline |
 | `components/SocialLinks.astro` | Round social badges |
