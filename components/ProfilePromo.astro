@@ -1,0 +1,90 @@
+---
+/**
+ * "Create your MSDEVBUILD profile" invitation, the same on every site.
+ *
+ *   <ProfilePromo />                       card (course, certificate and progress pages)
+ *   <ProfilePromo variant="strip" />       one line, above each site's footer
+ *
+ * Signed out: invites them to create a free profile. Signed in: reminds them their
+ * certificates go onto it automatically. Hidden on the profile page itself, and for
+ * 30 days after the visitor closes it (shared by every promo on the site).
+ * msdevbuild-home passes href="/profile/" to stay on-site.
+ */
+import { BRAND } from '../src/brand';
+interface Props {
+  variant?: 'card' | 'strip';
+  href?: string;
+  /** What the learner is studying, for the card's wording, e.g. "Python", "AZ-900". */
+  topic?: string;
+}
+const { variant = 'card', href = BRAND.myProfile, topic } = Astro.props;
+const what = topic ? `your ${topic} certificates` : 'your certificates';
+---
+<aside class={`msdb-pp msdb-pp-${variant}`} data-msdb-pp aria-label="Your MSDEVBUILD profile" hidden>
+  <span class="msdb-pp-ic" aria-hidden="true">🏅</span>
+  <div class="msdb-pp-tx">
+    <p class="msdb-pp-h">
+      <span data-auth-out>Create your free MSDEVBUILD profile</span>
+      <span data-auth-in>Your profile shows {what} automatically</span>
+    </p>
+    {variant === 'card' && (
+      <p class="msdb-pp-sub">
+        Certificates and course progress from Azure Academy and Python Academy appear on it by themselves.
+        Share it at <b>msdevbuild.com/u/<i>you</i></b> and add it to LinkedIn. Free, and private until you publish.
+      </p>
+    )}
+  </div>
+  <a class="msdb-pp-go" href={href}>
+    <span data-auth-out>Create my profile</span>
+    <span data-auth-in>Open my profile</span>
+  </a>
+  <button type="button" class="msdb-pp-x" aria-label="Close" data-msdb-pp-x>×</button>
+</aside>
+
+<script>
+  const KEY = 'msdb-pp-closed';
+  const DAYS = 30;
+  const run = () => {
+    let closed = 0;
+    try { closed = Number(localStorage.getItem(KEY) || 0); } catch { /* blocked */ }
+    const onProfile = /^\/profile\/?$/.test(location.pathname) || /^\/u\//.test(location.pathname);
+    const hide = onProfile || Date.now() - closed < DAYS * 864e5;
+    document.querySelectorAll<HTMLElement>('[data-msdb-pp]').forEach((el) => {
+      el.hidden = hide;
+      if (el.dataset.bound === '') return;
+      el.dataset.bound = '';
+      el.querySelector('[data-msdb-pp-x]')!.addEventListener('click', () => {
+        try { localStorage.setItem(KEY, String(Date.now())); } catch { /* blocked */ }
+        document.querySelectorAll<HTMLElement>('[data-msdb-pp]').forEach((x) => (x.hidden = true));
+      });
+    });
+  };
+  run();
+  document.addEventListener('astro:after-swap', run);
+</script>
+
+<style is:global>
+  .msdb-pp[hidden] { display: none !important; }
+  .msdb-pp { position: relative; display: flex; align-items: center; gap: .9rem; color: var(--text, #0b1020); }
+  .msdb-pp-card { margin: 1.5rem 0; padding: 1.1rem 3rem 1.1rem 1.2rem; border-radius: 1.1rem; border: 1px solid var(--accent-soft, #c7e0f4);
+    background: linear-gradient(120deg, color-mix(in srgb, var(--accent, #0078d4) 10%, transparent), color-mix(in srgb, #8a3ffc 8%, transparent)); }
+  .msdb-pp-strip { justify-content: center; flex-wrap: wrap; gap: .4rem .8rem; padding: .7rem 3rem; font-size: .9rem; text-align: center;
+    border-top: 1px solid var(--border, #d5dfea); background: color-mix(in srgb, var(--accent, #0078d4) 7%, transparent); }
+  .msdb-pp-ic { font-size: 1.9rem; line-height: 1; }
+  .msdb-pp-strip .msdb-pp-ic { font-size: 1.1rem; }
+  .msdb-pp-tx { flex: 1; min-width: 0; }
+  .msdb-pp-strip .msdb-pp-tx { flex: 0 1 auto; }
+  .msdb-pp-h { margin: 0; font-weight: 700; }
+  .msdb-pp-sub { margin: .3rem 0 0; font-size: .88rem; color: var(--muted, #4a5163); }
+  .msdb-pp-go { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 2.25rem; padding: .4rem 1rem; border-radius: 999px;
+    background: var(--accent, #0078d4); color: #fff !important; font-weight: 700; font-size: .88rem; text-decoration: none; }
+  .msdb-pp-go:hover { filter: brightness(1.08); }
+  .msdb-pp-x { position: absolute; top: .35rem; right: .5rem; width: 2rem; height: 2rem; border: 0; border-radius: 999px; background: transparent;
+    color: var(--muted, #4a5163); font-size: 1.2rem; cursor: pointer; }
+  .msdb-pp-strip .msdb-pp-x { top: 50%; transform: translateY(-50%); }
+  .msdb-pp-x:hover { background: var(--bg-subtle, #f3f8fd); }
+  .msdb-pp [data-auth-in] { display: none; }
+  html[data-auth='in'] .msdb-pp [data-auth-in] { display: inline; }
+  html[data-auth='in'] .msdb-pp [data-auth-out] { display: none; }
+  @media (max-width: 640px) { .msdb-pp-card { flex-wrap: wrap; } .msdb-pp-card .msdb-pp-go { width: 100%; justify-content: center; } }
+</style>

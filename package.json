@@ -27,7 +27,10 @@
     "./sso": "./src/sso.ts",
     "./learn": "./src/learn.ts",
     "./learn.css": "./styles/learn.css",
-    "./lesson/*": "./src/lesson/*.ts"
+    "./lesson/*": "./src/lesson/*.ts",
+    "./exam": "./src/exam/index.ts",
+    "./exam/build": "./src/exam/build.ts",
+    "./exam/types": "./src/exam/types.ts"
   },
   "files": [
     "components",

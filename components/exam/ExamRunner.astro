@@ -1,0 +1,352 @@
+---
+/**
+ * Shared exam screen for every MSDEVBUILD exam: start page (type, facts, rules,
+ * privacy, sign-in, accept), the full-viewport exam view (one question at a
+ * time, no grid, progress bar, deadline timer, anti-copy) and the results.
+ *
+ * Content-free: questions arrive at run time from paperUrl (sealed by
+ * sealPaper() from @msdevbuild/config/exam/build). The page adds its own
+ * breadcrumbs as the default slot and starts the controller:
+ *
+ *   <script>
+ *     import { mountExam } from '@msdevbuild/config/exam';
+ *     mountExam({ highlight, onResult });
+ *   </script>
+ */
+import type { ExamMode } from '../../src/exam/types';
+
+export interface Props {
+  /** Course id used for storage keys, e.g. "py-101". */
+  course: string;
+  code: string;
+  name: string;
+  title: string;
+  /** Questions in the bank (the paper never asks for more). */
+  bankSize: number;
+  modes: { cert: ExamMode; practice: ExamMode };
+  paperUrl: string;
+  /** Revision link; {lesson} becomes the lesson slug. */
+  revisionHref: string;
+  certHref?: string;
+  courseHref?: string;
+  /** Small print under the start screen. */
+  note?: string;
+}
+const { course, code, name, title, bankSize, modes, paperUrl, revisionHref, certHref, courseHref, note } = Astro.props;
+const view = (m: ExamMode) => ({ ...m, questions: Math.min(m.questions, bankSize) });
+const cert = view(modes.cert);
+const practice = view(modes.practice);
+const config = { course, code, name, title, modes: { cert, practice }, paperUrl, revisionHref, certHref };
+---
+  <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6" data-exam>
+    <script type="application/json" data-config set:html={JSON.stringify(config).replace(/</g, '\\u003c')} />
+
+    <!-- ============================== Start screen -->
+    <section data-screen="intro">
+      <slot />
+      <p class="eyebrow mt-6 text-accent">{code} · {name}</p>
+      <h1 class="display mt-2 text-4xl tracking-tight">{title}</h1>
+      <p class="mt-3 text-lg text-muted">One question at a time, drawn at random from an original bank of {bankSize} questions, in eight formats. Sign in, read the rules, then start. The timer cannot be paused once it starts.</p>
+
+      <div class="ex-resume" data-resume hidden>
+        <div>
+          <p class="font-bold">You have an examination in progress</p>
+          <p class="text-sm text-muted">The timer kept running while you were away. <span data-resume-left></span></p>
+        </div>
+        <button type="button" class="btn btn-primary" data-resume-go>Resume examination</button>
+      </div>
+
+      <div data-start-form>
+        <fieldset class="ex-modes mt-8">
+          <legend class="text-lg font-bold">Examination type</legend>
+          <label class="ex-mode">
+            <input type="radio" name="mode" value="cert" checked />
+            <span class="ex-mode-name">Professional certification</span>
+            <span class="ex-mode-text">Strict. Sequential, no going back, results after submission. Counts toward your certificate.</span>
+          </label>
+          <label class="ex-mode">
+            <input type="radio" name="mode" value="practice" />
+            <span class="ex-mode-name">Practice examination</span>
+            <span class="ex-mode-text">Same formats and timer, but you can go back, and every answer is explained afterwards.</span>
+          </label>
+        </fieldset>
+
+        <dl class="ex-facts mt-6">
+          <div><dt>Course</dt><dd>{code} {name}</dd></div>
+          <div><dt>Duration</dt><dd data-f="minutes">{cert.minutes} minutes</dd></div>
+          <div><dt>Questions</dt><dd data-f="questions">{cert.questions}</dd></div>
+          <div><dt>Passing score</dt><dd data-f="pass">{cert.pass}%</dd></div>
+          <div><dt>Navigation</dt><dd data-f="nav">Sequential, no backtracking</dd></div>
+          <div><dt>Question types</dt><dd>Mixed: choice, multi-select, ordering, matching, code output, find the error, complete the code, scenarios</dd></div>
+          <div><dt>Feedback</dt><dd data-f="review">Score and topic breakdown after submission</dd></div>
+          <div><dt>Attempts</dt><dd>Unlimited. Each attempt is a new random paper.</dd></div>
+        </dl>
+
+        <h2 class="mt-8 text-lg font-bold">Instructions</h2>
+        <ol class="ex-rules">
+          <li>Read each question carefully.</li>
+          <li>Answer before continuing.</li>
+          <li data-rule-back>Previous questions cannot be reopened.</li>
+          <li>The examination timer cannot be paused. It keeps running if you refresh, close the browser or sign out.</li>
+          <li>Answers are saved automatically, on this device.</li>
+          <li>The examination submits automatically when time runs out.</li>
+          <li>Do not use unauthorised help: other people, notes, AI assistants or other devices.</li>
+          <li>If something does not work, contact MSDEVBUILD support before you start, not during the exam.</li>
+        </ol>
+
+        <details class="ex-privacy mt-6">
+          <summary>Integrity, privacy and accessibility</summary>
+          <p>During the exam, copying, pasting, selecting text and the right-click menu are turned off. These events are recorded with the time: exam started, answers saved, leaving the tab and coming back, leaving full screen, copy or paste attempts, going offline, and automatic submission.</p>
+          <p>The record is kept in this browser with your attempt and shown to you on the results page. It is a signal for human review, never an automatic fail: everyone's tab loses focus sometimes.</p>
+          <p>A normal browser cannot stop screenshots, a second device or someone reading questions aloud. This exam runs in your browser, so it relies on your honesty.</p>
+          <p>Every drag-and-drop question also has Move up and Move down buttons, and every question works with a keyboard. If you need extra time or another adjustment, contact support before starting.</p>
+        </details>
+
+        <div class="ex-candidate mt-8" data-candidate>
+          <div data-who-in hidden>
+            <p class="text-sm text-muted">Candidate</p>
+            <p class="font-bold" data-who-name></p>
+          </div>
+          <div data-who-out>
+            <p class="font-bold">Sign in to take the exam</p>
+            <p class="text-sm text-muted">Your attempt and its timer are tied to your MSDEVBUILD account on this device.</p>
+            <button type="button" class="btn btn-outline mt-3" data-account-signin>Sign in with Google</button>
+          </div>
+          <p class="text-sm text-muted" data-who-none hidden>Sign-in is not available on this copy of the site.</p>
+        </div>
+
+        <label class="ex-accept mt-6">
+          <input type="checkbox" data-accept />
+          <span>I have read the instructions and accept the examination rules.</span>
+        </label>
+        <p class="mt-2 text-sm text-red-700" data-start-error hidden></p>
+        <button type="button" class="btn btn-primary mt-4 ex-start" data-start disabled>Start examination</button>
+      </div>
+
+      <div class="mt-10" data-history hidden>
+        <h2 class="text-lg font-bold">Your attempts</h2>
+        <div class="overflow-x-auto">
+          <table class="ex-hist mt-2"><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Score</th><th scope="col">Time</th><th scope="col">Result</th><th scope="col">Attempt ID</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      {note && <p class="mt-8 text-xs text-muted">{note}</p>}
+    </section>
+
+    <!-- ============================== Results -->
+    <section data-screen="result" hidden>
+      <div class="ex-result" data-result-box>
+        <p class="eyebrow" data-verdict></p>
+        <p class="ex-score" data-score></p>
+        <p class="text-muted" data-score-line></p>
+        <dl class="ex-facts ex-facts-sm mt-5" data-result-facts></dl>
+        <div class="mt-5" data-cert></div>
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button type="button" class="btn btn-primary" data-again>Back to the start screen</button>
+          {courseHref && <a href={courseHref} class="btn btn-outline">Back to {code}</a>}
+        </div>
+      </div>
+      <h2 class="mt-10 text-2xl font-bold">By topic</h2>
+      <ul class="ex-modules mt-4" data-modules></ul>
+      <div data-revise class="mt-8"></div>
+      <details class="ex-privacy mt-8" data-integrity>
+        <summary>Integrity log</summary>
+        <ol class="ex-log" data-log></ol>
+      </details>
+      <div data-review-wrap hidden>
+        <h2 class="mt-10 text-2xl font-bold">Review your answers</h2>
+        <ol class="ex-review mt-4" data-review></ol>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================== The exam itself: full-viewport, one question -->
+  <div class="xm" data-xm hidden role="application" aria-label="Examination">
+    <header class="xm-head">
+      <div class="xm-id"><span class="xm-code">{code}</span><span class="xm-title">{title}</span></div>
+      <div class="xm-who"><span class="xm-label">Candidate</span><span data-xm-name></span></div>
+      <div class="xm-status" data-xm-status>In progress</div>
+      <div class="xm-timer" data-xm-timer role="timer" aria-label="Time remaining">--:--</div>
+    </header>
+    <div class="xm-progress">
+      <div class="xm-bar" aria-hidden="true"><span data-xm-bar></span></div>
+      <p class="xm-pct"><span data-xm-pct>0% complete</span><span data-xm-count></span></p>
+    </div>
+    <div class="xm-warn" data-xm-warn role="alert" hidden></div>
+    <div class="xm-offline" data-xm-offline role="status" hidden>You are offline. The exam and its timer continue, and your answers are saved on this device.</div>
+    <button type="button" class="xm-fs" data-xm-fs hidden>Return to full screen</button>
+
+    <main class="xm-main">
+      <article class="xm-card" data-xm-card aria-live="polite">
+        <p class="xm-type" data-xm-type></p>
+        <h2 class="xm-prompt" data-xm-prompt></h2>
+        <div data-xm-body></div>
+      </article>
+    </main>
+
+    <footer class="xm-foot">
+      <button type="button" class="xm-btn xm-ghost" data-xm-prev hidden>← Previous</button>
+      <p class="xm-saved" data-xm-saved aria-live="polite"></p>
+      <button type="button" class="xm-btn xm-primary" data-xm-next disabled>Save and continue →</button>
+    </footer>
+
+    <dialog class="xm-dialog" data-xm-dialog>
+      <p class="xm-dialog-title" data-xm-dialog-title></p>
+      <p class="xm-dialog-text" data-xm-dialog-text></p>
+      <div class="xm-dialog-actions">
+        <button type="button" class="xm-btn xm-ghost" data-xm-cancel>Keep working</button>
+        <button type="button" class="xm-btn xm-primary" data-xm-confirm>Submit examination</button>
+      </div>
+    </dialog>
+    <div class="xm-busy" data-xm-busy hidden><p>Submitting and marking your examination…</p></div>
+    <p class="xm-print">The examination cannot be printed.</p>
+  </div>
+
+<style>
+  .ex-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; padding: 1rem 1.25rem; border-radius: 1rem; border: 2px solid var(--accent); background: var(--accent-soft); }
+  .ex-modes { display: grid; gap: .75rem; border: 0; padding: 0; margin: 0; }
+  @media (min-width: 640px) { .ex-modes { grid-template-columns: 1fr 1fr; } .ex-modes legend { grid-column: 1 / -1; } }
+  .ex-modes legend { margin-bottom: .75rem; }
+  .ex-mode { position: relative; display: grid; gap: .25rem; padding: 1rem 1rem 1rem 2.75rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--glass); cursor: pointer; }
+  .ex-mode input { position: absolute; left: 1rem; top: 1.15rem; accent-color: var(--accent); }
+  .ex-mode:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .ex-mode-name { font-weight: 700; }
+  .ex-mode-text { font-size: .9rem; color: var(--text-muted); }
+  .ex-facts { display: grid; gap: 0; margin: 0; border: 1px solid var(--border); border-radius: 1rem; overflow: hidden; }
+  .ex-facts > :global(div) { display: grid; grid-template-columns: 10rem 1fr; gap: 1rem; padding: .6rem 1rem; border-top: 1px solid var(--border); }
+  .ex-facts > :global(div:first-child) { border-top: 0; }
+  .ex-facts :global(dt) { font-weight: 600; color: var(--text-muted); }
+  .ex-facts :global(dd) { margin: 0; font-weight: 600; }
+  .ex-facts-sm > :global(div) { grid-template-columns: 9rem 1fr; font-size: .92rem; }
+  .ex-rules { margin-top: .5rem; padding-left: 1.4rem; display: grid; gap: .3rem; list-style: decimal; }
+  .ex-privacy { padding: .8rem 1rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--glass); }
+  .ex-privacy summary { cursor: pointer; font-weight: 700; }
+  .ex-privacy p { margin-top: .6rem; font-size: .92rem; color: var(--text-muted); }
+  .ex-candidate { padding: 1rem 1.25rem; border-radius: 1rem; border: 1px solid var(--border); }
+  .ex-accept { display: flex; gap: .7rem; align-items: flex-start; font-weight: 600; cursor: pointer; }
+  .ex-accept input { margin-top: .3rem; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+  .ex-start { font-size: 1.05rem; padding-inline: 2rem; letter-spacing: .04em; text-transform: uppercase; }
+  .ex-start:disabled { opacity: .45; cursor: not-allowed; }
+  .ex-hist { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .ex-hist :is(th, td) { padding: .45rem .6rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  .ex-result { padding: 1.5rem; border-radius: 1.25rem; border: 1px solid var(--border); background: var(--glass); }
+  .ex-result[data-passed='true'] { border-color: #107c10; }
+  .ex-result[data-passed='true'] .eyebrow { color: #107c10; }
+  .ex-result[data-passed='false'] .eyebrow { color: #b42318; }
+  .ex-score { margin: .3rem 0; font-size: 3.2rem; font-weight: 800; line-height: 1; }
+  .ex-modules { display: grid; gap: .6rem; padding: 0; list-style: none; }
+  .ex-modules :global(li) { display: grid; grid-template-columns: minmax(10rem, 16rem) 1fr 3.5rem; gap: .8rem; align-items: center; font-size: .92rem; }
+  .ex-modules :global(.m-bar) { height: .55rem; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; }
+  .ex-modules :global(.m-bar span) { display: block; height: 100%; background: linear-gradient(90deg, #2563eb, #06b6d4); }
+  .ex-modules :global(li[data-weak='true'] .m-bar span) { background: #d97706; }
+  .ex-modules :global(b) { text-align: right; }
+  .ex-log { margin: .6rem 0 0; padding-left: 1.2rem; font-size: .85rem; color: var(--text-muted); display: grid; gap: .15rem; }
+  .ex-review { display: grid; gap: .8rem; padding: 0; list-style: none; }
+  .ex-review :global(li) { display: grid; gap: .4rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--border); border-left: 4px solid #107c10; }
+  .ex-review :global(li[data-ok='false']) { border-left-color: #b42318; }
+  .ex-review :global(li[data-ok='partial']) { border-left-color: #d97706; }
+  .ex-review :global(p) { margin: 0; }
+  .ex-review :global(pre) { margin: 0; padding: .6rem .8rem; border-radius: .6rem; background: #0b1324; color: #e2e8f0; font-size: .85rem; overflow-x: auto; }
+
+  /* ---------------- exam view: dark navy, blue and cyan */
+  .xm { --xm-bg: #0a1224; --xm-panel: #101b34; --xm-line: #1f2d4d; --xm-text: #e6edf7; --xm-muted: #8fa3c4; --xm-blue: #3b82f6; --xm-cyan: #22d3ee;
+    position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; overflow: hidden;
+    background: radial-gradient(1200px 500px at 80% -10%, #13306a55, transparent), var(--xm-bg); color: var(--xm-text);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: inherit; }
+  .xm[hidden] { display: none; }
+  .xm-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 1.25rem; align-items: center; padding: .85rem clamp(1rem, 3vw, 2rem); border-bottom: 1px solid var(--xm-line); background: #0c1630; }
+  .xm-id { display: flex; align-items: baseline; gap: .7rem; min-width: 0; }
+  .xm-code { padding: .2rem .55rem; border-radius: .4rem; background: linear-gradient(135deg, var(--xm-blue), var(--xm-cyan)); color: #04101f; font-weight: 800; font-size: .85rem; letter-spacing: .04em; }
+  .xm-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .xm-who { display: grid; text-align: right; font-size: .85rem; font-weight: 600; }
+  .xm-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--xm-muted); }
+  .xm-status { padding: .3rem .7rem; border-radius: 999px; border: 1px solid var(--xm-line); font-size: .8rem; font-weight: 600; color: var(--xm-muted); }
+  .xm-status[data-state='offline'] { color: #fbbf24; border-color: #fbbf2466; }
+  .xm-timer { min-width: 6.5rem; padding: .45rem .9rem; border-radius: .7rem; border: 1px solid var(--xm-line); background: #070d1b; text-align: center; font: 700 1.35rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: var(--xm-cyan); }
+  .xm-timer[data-level='10'] { color: #fde68a; border-color: #b4530966; }
+  .xm-timer[data-level='5'] { color: #fff; background: #b45309; border-color: #f59e0b; }
+  .xm-timer[data-level='1'] { color: #fff; background: #b91c1c; border-color: #f87171; animation: xm-pulse 1s infinite; }
+  @keyframes xm-pulse { 50% { box-shadow: 0 0 0 6px #ef444433; } }
+  @media (prefers-reduced-motion: reduce) { .xm-timer[data-level='1'] { animation: none; } }
+  .xm-progress { padding: .7rem clamp(1rem, 3vw, 2rem) 0; }
+  .xm-bar { height: .4rem; border-radius: 999px; background: #1a2747; overflow: hidden; }
+  .xm-bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--xm-blue), var(--xm-cyan)); transition: width .4s ease; }
+  .xm-pct { display: flex; justify-content: space-between; margin: .35rem 0 0; font-size: .78rem; color: var(--xm-muted); }
+  .xm-warn, .xm-offline { margin: .6rem clamp(1rem, 3vw, 2rem) 0; padding: .6rem .9rem; border-radius: .7rem; font-weight: 600; font-size: .9rem; }
+  .xm-warn { background: #78350f; border: 1px solid #f59e0b; color: #fffbeb; }
+  .xm-warn[data-level='1'] { background: #7f1d1d; border-color: #f87171; }
+  .xm-offline { background: #1e293b; border: 1px solid #fbbf24; color: #fde68a; }
+  .xm-fs { position: absolute; right: 1rem; bottom: 5.5rem; z-index: 2; padding: .5rem .9rem; border-radius: .6rem; border: 1px solid var(--xm-cyan); background: #06222e; color: var(--xm-cyan); font-weight: 600; cursor: pointer; }
+  .xm-main { flex: 1; min-height: 0; overflow-y: auto; padding: clamp(1rem, 3vw, 2rem); }
+  .xm-card { max-width: 52rem; margin: 0 auto; padding: clamp(1.1rem, 3vw, 2rem); border-radius: 1.1rem; border: 1px solid var(--xm-line); background: var(--xm-panel); box-shadow: 0 20px 50px #0006; }
+  .xm-type { display: inline-flex; margin: 0 0 .8rem; padding: .2rem .6rem; border-radius: 999px; background: #12305c; color: #93c5fd; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
+  .xm-prompt { margin: 0; font-size: clamp(1.1rem, 2.2vw, 1.3rem); font-weight: 650; line-height: 1.5; }
+  .xm :global(code) { padding: .05rem .35rem; border-radius: .3rem; background: #0a1224; border: 1px solid var(--xm-line); color: #a5f3fc; font: .92em ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .xm :global(.xm-code-block) { margin: 1.1rem 0 0; border-radius: .8rem; border: 1px solid var(--xm-line); background: #060b17; overflow-x: auto; font: .92rem/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; counter-reset: ln; }
+  .xm :global(.xm-ln) { display: flex; min-height: 1.65em; padding-right: 1rem; }
+  .xm :global(.xm-ln > span) { white-space: pre; }
+  .xm :global(.xm-ln::before) { counter-increment: ln; content: counter(ln); flex: 0 0 2.6rem; padding-right: .8rem; text-align: right; color: #475a80; }
+  .xm :global(.xm-blank) { display: inline-block; min-width: 3.5ch; padding: 0 .4rem; border-radius: .3rem; border: 1px dashed var(--xm-cyan); color: var(--xm-cyan); text-align: center; }
+  .xm :global(.xm-blank[data-filled='true']) { border-style: solid; background: #0e3a47; }
+  .xm :global(.tk-k) { color: #ff9f7a; } .xm :global(.tk-b) { color: #5fd4e6; } .xm :global(.tk-s) { color: #a8e6a3; } .xm :global(.tk-n) { color: #f5c96a; } .xm :global(.tk-c) { color: #7d8da1; font-style: italic; } .xm :global(.tk-d) { color: #d2a8ff; }
+  .xm :global(.xm-hint) { margin: 1rem 0 0; font-size: .85rem; color: var(--xm-muted); }
+  .xm :global(.xm-opts) { display: grid; gap: .6rem; margin-top: 1.1rem; }
+  .xm :global(.xm-opt) { display: flex; align-items: flex-start; gap: .8rem; padding: .85rem 1rem; border-radius: .8rem; border: 1px solid var(--xm-line); background: #0c162c; cursor: pointer; transition: border-color .15s, background .15s; }
+  .xm :global(.xm-opt:hover) { border-color: #2f4a7a; }
+  .xm :global(.xm-opt:has(input:checked)) { border-color: var(--xm-cyan); background: #0d2a3d; box-shadow: inset 3px 0 0 var(--xm-cyan); }
+  .xm :global(.xm-opt:has(input:focus-visible)) { outline: 2px solid var(--xm-cyan); outline-offset: 2px; }
+  .xm :global(.xm-opt input) { margin-top: .25rem; accent-color: var(--xm-cyan); width: 1.05rem; height: 1.05rem; flex: none; }
+  .xm :global(.xm-opt pre) { margin: 0; font: .92rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+  .xm :global(.xm-key) { flex: none; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: .4rem; background: #182647; color: var(--xm-muted); font-size: .8rem; font-weight: 700; }
+  /* ordering */
+  .xm :global(.xm-order) { display: grid; gap: .5rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
+  .xm :global(.xm-item) { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: .7rem; padding: .65rem .8rem; border-radius: .8rem; border: 1px solid var(--xm-line); background: #0c162c; touch-action: none; }
+  .xm :global(.xm-item[data-drag='true']) { border-color: var(--xm-cyan); background: #0d2a3d; box-shadow: 0 10px 30px #0008; position: relative; z-index: 2; }
+  .xm :global(.xm-grip) { cursor: grab; color: var(--xm-muted); font-size: 1.1rem; padding: .2rem; border: 0; background: none; }
+  .xm :global(.xm-pos) { width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 999px; background: #182647; color: var(--xm-cyan); font-size: .8rem; font-weight: 700; }
+  .xm :global(.xm-moves) { display: flex; gap: .3rem; }
+  .xm :global(.xm-mv) { width: 2rem; height: 2rem; border-radius: .5rem; border: 1px solid var(--xm-line); background: #101d3a; color: var(--xm-text); cursor: pointer; }
+  .xm :global(.xm-mv:disabled) { opacity: .3; cursor: default; }
+  .xm :global(.xm-mv:focus-visible), .xm :global(.xm-line:focus-visible) { outline: 2px solid var(--xm-cyan); outline-offset: 1px; }
+  /* matching */
+  .xm :global(.xm-match) { display: grid; gap: .6rem; margin-top: 1.1rem; }
+  .xm :global(.xm-pair) { display: grid; grid-template-columns: 1fr auto 1.4fr; gap: .7rem; align-items: center; }
+  .xm :global(.xm-left) { padding: .75rem .9rem; border-radius: .8rem; border: 1px solid var(--xm-line); background: #0c162c; font-weight: 600; }
+  .xm :global(.xm-arrow) { color: var(--xm-cyan); }
+  .xm :global(.xm-pair select) { width: 100%; padding: .7rem .8rem; border-radius: .8rem; border: 1px solid var(--xm-line); background: #0a1224; color: var(--xm-text); font: inherit; }
+  .xm :global(.xm-pair select:focus-visible) { outline: 2px solid var(--xm-cyan); }
+  .xm :global(.xm-pair[data-set='true'] select) { border-color: var(--xm-cyan); background: #0d2a3d; }
+  @media (max-width: 640px) { .xm :global(.xm-pair) { grid-template-columns: 1fr; } .xm :global(.xm-arrow) { display: none; } }
+  /* find the error */
+  .xm :global(.xm-lines) { margin: 1.1rem 0 0; padding: .4rem 0; border-radius: .8rem; border: 1px solid var(--xm-line); background: #060b17; font: .92rem/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; }
+  .xm :global(.xm-line) { display: flex; width: 100%; padding: 0 1rem 0 0; border: 0; border-left: 3px solid transparent; background: none; color: inherit; font: inherit; text-align: left; white-space: pre; cursor: pointer; }
+  .xm :global(.xm-line:hover) { background: #0f1d38; }
+  .xm :global(.xm-line[aria-checked='true']) { background: #3b0d14; border-left-color: #f87171; }
+  .xm :global(.xm-line > span:last-child) { white-space: pre; }
+  .xm :global(.xm-line .n) { flex: 0 0 2.6rem; padding-right: .8rem; text-align: right; color: #475a80; }
+  .xm-foot { display: flex; align-items: center; gap: 1rem; padding: .9rem clamp(1rem, 3vw, 2rem); border-top: 1px solid var(--xm-line); background: #0c1630; }
+  .xm-saved { flex: 1; margin: 0; font-size: .85rem; color: var(--xm-muted); }
+  .xm-saved[data-ok='true'] { color: #5eead4; }
+  .xm-btn { padding: .75rem 1.4rem; border-radius: .7rem; font-weight: 700; font-size: .95rem; cursor: pointer; border: 1px solid transparent; }
+  .xm-primary { background: linear-gradient(135deg, #2563eb, #0891b2); color: #fff; }
+  .xm-primary:disabled { opacity: .4; cursor: not-allowed; }
+  .xm-ghost { background: transparent; border-color: var(--xm-line); color: var(--xm-text); }
+  .xm-btn:focus-visible { outline: 2px solid var(--xm-cyan); outline-offset: 2px; }
+  .xm-dialog { max-width: 28rem; padding: 1.5rem; border-radius: 1rem; border: 1px solid var(--xm-line); background: var(--xm-panel); color: var(--xm-text); }
+  .xm-dialog::backdrop { background: #020617cc; }
+  .xm-dialog-title { margin: 0; font-size: 1.2rem; font-weight: 800; }
+  .xm-dialog-text { margin: .6rem 0 1.2rem; color: var(--xm-muted); }
+  .xm-dialog-actions { display: flex; justify-content: flex-end; gap: .7rem; }
+  .xm-busy { position: absolute; inset: 0; display: grid; place-items: center; background: #0a1224ee; font-weight: 700; z-index: 5; }
+  .xm-busy[hidden] { display: none; }
+  .xm-print { display: none; }
+  @media (max-width: 720px) {
+    .xm-head { grid-template-columns: 1fr auto; gap: .6rem; }
+    .xm-who, .xm-status { display: none; }
+    .xm-title { font-size: .9rem; }
+  }
+  :global(html[data-exam-live]) { overflow: hidden; }
+  @media print {
+    :global(html[data-exam-live] body *) { visibility: hidden !important; }
+    :global(html[data-exam-live]) .xm-print { visibility: visible !important; display: block; position: fixed; inset: 0; padding: 2rem; background: #fff; color: #000; font-size: 1.4rem; }
+  }
+</style>

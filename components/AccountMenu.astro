@@ -1,20 +1,23 @@
 ---
 /**
  * Header sign-in for sites without their own (the blog). Signed out: "Sign in".
- * Signed in: the avatar, opening a menu with Edit profile and Sign out.
- * Includes the shared <ProfileDialog>.
+ * Signed in: the avatar, opening a menu with My profile and Sign out.
+ * "My profile" is the one profile page for every site (BRAND.myProfile on
+ * msdevbuild.com); msdevbuild-home passes profileHref="/profile/" to stay on-site.
  *
  * The site starts sign-in itself, so its own `firebase` package is used:
  *   import { startAccount } from '@msdevbuild/config/account';
  *   startAccount({ firebase: { ...FIREBASE, apiKey }, load: () => Promise.all([import('firebase/app'), import('firebase/auth')]) });
  */
-import ProfileDialog from './ProfileDialog.astro';
+import { BRAND } from '../src/brand';
 import SignInDialog from './SignInDialog.astro';
 interface Props {
   /** App icon shown in the "Sign in to MSDEVBUILD" dialog. */
   logo?: string;
+  /** Where "My profile" goes. Default: the shared profile page on msdevbuild.com. */
+  profileHref?: string;
 }
-const { logo = '/icon-192.png' } = Astro.props;
+const { logo = '/icon-192.png', profileHref = BRAND.myProfile } = Astro.props;
 ---
 <div class="msdb-acct" data-msdb-acct>
   <button type="button" class="msdb-acct-in" data-account-signin title="Sign in to MSDEVBUILD (optional): one account for the blog and Azure">
@@ -28,11 +31,11 @@ const { logo = '/icon-192.png' } = Astro.props;
   <div class="msdb-acct-menu" id="msdb-acct-menu" hidden>
     <p class="msdb-acct-name"></p>
     <p class="msdb-acct-email"></p>
-    <button type="button" data-profile-open>Edit profile</button>
+    <a href={profileHref}>My profile</a>
+    <a href={`${profileHref}#certifications`}>My certificates</a>
     <button type="button" data-account-signout>Sign out</button>
   </div>
 </div>
-<ProfileDialog />
 <SignInDialog logo={logo} />
 
 <script>
@@ -59,7 +62,7 @@ const { logo = '/icon-192.png' } = Astro.props;
     window.addEventListener('msdb-auth', (e) => show((e as CustomEvent<Hint | null>).detail));
     const close = () => { menu.hidden = true; me.setAttribute('aria-expanded', 'false'); };
     me.addEventListener('click', () => { const open = menu.hidden; menu.hidden = !open; me.setAttribute('aria-expanded', String(open)); });
-    menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) close(); });
+    menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button, a')) close(); });
     document.addEventListener('click', (e) => { if (!root.contains(e.target as Node)) close(); });
     root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { close(); me.focus(); } });
   };
@@ -82,6 +85,6 @@ const { logo = '/icon-192.png' } = Astro.props;
   .msdb-acct-menu { position: absolute; z-index: 80; top: calc(100% + .5rem); right: 0; width: min(17rem, calc(100vw - 1.5rem)); padding: .8rem; border-radius: .9rem; border: 1px solid var(--border, #d5dfea); background: var(--bg, #fff); color: var(--text, #0b1020); box-shadow: 0 18px 40px -12px rgb(0 30 60 / .35); text-align: left; }
   .msdb-acct-name { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
   .msdb-acct-email { margin: .1rem 0 .6rem; font-size: .8rem; color: var(--text-muted, #4a5163); overflow-wrap: anywhere; }
-  .msdb-acct-menu button { display: block; width: 100%; padding: .5rem .6rem; border: 0; border-radius: .5rem; background: transparent; color: inherit; font: inherit; font-size: .88rem; text-align: left; cursor: pointer; }
-  .msdb-acct-menu button:hover { background: var(--bg-subtle, #f3f8fd); }
+  .msdb-acct-menu button, .msdb-acct-menu a { display: block; box-sizing: border-box; text-decoration: none; width: 100%; padding: .5rem .6rem; border: 0; border-radius: .5rem; background: transparent; color: inherit; font: inherit; font-size: .88rem; text-align: left; cursor: pointer; }
+  .msdb-acct-menu button:hover, .msdb-acct-menu a:hover { background: var(--bg-subtle, #f3f8fd); }
 </style>

@@ -11,6 +11,8 @@ export const BRAND = {
   authorTitle: 'Cloud, AI & Mobile Solutions Architect',
   authorLocation: 'Malaysia',
   profile: 'https://suthahar.msdevbuild.com',
+  /** The learner's own profile, one page for every MSDEVBUILD site (lives on msdevbuild-home). */
+  myProfile: 'https://www.msdevbuild.com/profile/',
   main: 'https://msdevbuild.com',
   blog: 'https://blog.msdevbuild.com',
   azure: 'https://azure.msdevbuild.com',
