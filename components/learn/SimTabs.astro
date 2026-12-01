@@ -1,0 +1,85 @@
+---
+/**
+ * The "Simulations" area of a lesson (shared): a heading, tabs and one panel per
+ * tab. Each course supplies its own tabs (Azure: Portal | 3D View | Practice Lab;
+ * Python: Live code | Visualise | Challenge) as named slots: tab-<id>.
+ *
+ * Nothing navigates away. Buttons anywhere in the lesson with data-sim-tab="<id>"
+ * (and optional data-sim-extra) switch tabs and scroll here; #sim-<id> or
+ * #sim-<id>-<extra> deep-links. Every switch fires `simtab` on the section with
+ * detail { tab, extra } so a course can lazy-load a panel (e.g. a lab iframe).
+ */
+interface Tab { id: string; icon: string; label: string }
+interface Props { tabs: Tab[]; title?: string; intro?: string; id?: string }
+const { tabs, title = 'Simulations', intro = 'Feel it before you read it. No account needed, nothing leaves this page.', id = 'simulations' } = Astro.props;
+const panels = await Promise.all(tabs.map((t) => Astro.slots.render(`tab-${t.id}`)));
+---
+<section id={id} class="lsims scroll-mt-28" aria-labelledby={`${id}-h`} data-simtabs>
+  <div class="lsims-head">
+    <h2 id={`${id}-h`} class="text-2xl font-semibold">{title}</h2>
+    <p class="text-sm text-muted">{intro}</p>
+  </div>
+  <div class="lsims-tabs" role="tablist" aria-label={title}>
+    {tabs.map((t, i) => (
+      <button type="button" role="tab" id={`lsim-t-${t.id}`} aria-controls={`lsim-p-${t.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? undefined : '-1'} data-tab={t.id}><span aria-hidden="true">{t.icon}</span> {t.label}</button>
+    ))}
+  </div>
+  {tabs.map((t, i) => (
+    <div id={`lsim-p-${t.id}`} role="tabpanel" aria-labelledby={`lsim-t-${t.id}`} class="lsims-panel" hidden={i !== 0} set:html={panels[i]} />
+  ))}
+</section>
+
+<style is:global>
+  .lsims { margin-top: 1.75rem; }
+  .lsims-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+  .lsims-tabs { margin-top: .75rem; display: flex; gap: .25rem; border-bottom: 2px solid var(--card-line); overflow-x: auto; }
+  .lsims-tabs [role='tab'] { flex: none; padding: .6rem 1.1rem; font-weight: 700; border-radius: 10px 10px 0 0; border: 2px solid transparent; border-bottom: 0; margin-bottom: -2px; color: var(--text-muted); white-space: nowrap; }
+  .lsims-tabs [role='tab']:hover { color: var(--text); background: var(--pastel-grey); }
+  .lsims-tabs [role='tab'][aria-selected='true'] { color: var(--accent); background: var(--card); border-color: var(--card-line); border-bottom: 2px solid var(--card); }
+  .lsims-panel > figure { margin-top: 1rem; }
+  .sim-jump { display: inline-flex; align-items: center; gap: .4rem; border-radius: 6px; background: #107c10; padding: .5rem 1rem; font-size: .9rem; font-weight: 600; color: #fff !important; text-decoration: none !important; }
+  .sim-jump:hover { background: #0b5a0b; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-simtabs]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.lsims-tabs > [role="tab"]')];
+    const ids = tabs.map((t) => t.dataset.tab!);
+    const select = (name: string, extra?: string, focus = false) => {
+      if (!ids.includes(name)) return;
+      tabs.forEach((t) => {
+        const on = t.dataset.tab === name;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
+        if (on && focus) t.focus();
+      });
+      root.dispatchEvent(new CustomEvent('simtab', { detail: { tab: name, extra } }));
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(t.dataset.tab!));
+      t.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (d) { e.preventDefault(); select(ids[(i + d + ids.length) % ids.length], undefined, true); }
+      });
+    });
+    const scroll = (smooth: boolean) => root.scrollIntoView({ behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto', block: 'start' });
+    // Buttons elsewhere in the lesson: <a href="#simulations" data-sim-tab="lab" data-sim-extra="...">
+    document.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>('[data-sim-tab]');
+      if (!a || !ids.includes(a.dataset.simTab!)) return;
+      e.preventDefault();
+      select(a.dataset.simTab!, a.dataset.simExtra ?? a.dataset.simLab);
+      scroll(true);
+    });
+    // Deep links: #sim-<tab> or #sim-<tab>-<extra>
+    const fromHash = () => {
+      const m = location.hash.match(/^#sim-([a-z0-9]+)(?:-([\w-]+))?$/);
+      if (!m || !ids.includes(m[1])) return;
+      select(m[1], m[2]);
+      scroll(false);
+    };
+    fromHash();
+    addEventListener('hashchange', fromHash);
+  });
+</script>

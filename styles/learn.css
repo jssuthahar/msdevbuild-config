@@ -1,0 +1,67 @@
+/*
+ * Tokens the shared learning screens (components/learn/*) use.
+ * Values match Azure Academy. Wrapped in :where() so a site that already
+ * defines a token keeps its own value. Import after tokens.css.
+ */
+:where(:root) {
+  --card: #ffffff;
+  --card-line: #dde3ea;
+  --side-bg: #f1f5f9;
+  --side-hover: #dbe5ef;
+  --pastel-blue: #ddeefb;
+  --pastel-yellow: #fff4c2;
+  --pastel-green: #dff6dd;
+  --pastel-lilac: #eee8f8;
+  --pastel-grey: #f4f6f8;
+  --ok: #107c10;
+}
+:where([data-theme='dark']) {
+  --card: #111d30;
+  --card-line: #263a55;
+  --side-bg: #0f1a2b;
+  --side-hover: #18304d;
+  --pastel-blue: #102c47;
+  --pastel-yellow: #332c10;
+  --pastel-green: #12321a;
+  --pastel-lilac: #2a2140;
+  --pastel-grey: #111d30;
+  --ok: #6ccb5f;
+}
+
+/* Building blocks the learning screens use. Zero specificity (:where), so a site's own rules win. */
+:where(.bar) { display: block; height: .5rem; border-radius: 999px; background: var(--bg-subtle); border: 1px solid var(--border); overflow: hidden; }
+:where(.bar > span) { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+:where(.card) { border: 1px solid var(--card-line); border-radius: .75rem; background: var(--card); }
+:where(.card-link) { transition: border-color .15s, background .15s; }
+:where(.card-link:hover) { border-color: var(--accent); background: var(--pastel-blue); }
+:where(.faq) { border-radius: 14px; border: 1px solid var(--card-line); background: var(--card); overflow: hidden; }
+:where(.faq-item + .faq-item) { border-top: 1px solid var(--card-line); }
+:where(.faq-item summary) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.15rem; min-height: 48px; cursor: pointer; list-style: none; }
+:where(.faq-item summary)::-webkit-details-marker { display: none; }
+:where(.faq-item summary)::after { content: '+'; flex: none; font-size: 1.4rem; font-weight: 600; line-height: 1; color: var(--accent-deep); transition: transform .2s; }
+:where(.faq-item[open] summary)::after { transform: rotate(45deg); }
+:where(.faq-item summary:hover) { background: var(--pastel-grey); }
+:where(.faq-q) { font-size: 1rem; font-weight: 650; line-height: 1.4; }
+:where(.faq-a) { padding: 0 1.15rem 1.1rem; line-height: 1.65; color: var(--text-muted); }
+
+/* Lesson menu panel (LearnShell #lesson-menu). Solid so the phone drawer never shows the lesson through it. */
+:where(.side-w3) { background: var(--side-bg); }
+
+/* Lesson views (LessonTools): Beginner view keeps the story-style sections only. */
+[data-view='simple'] .lesson-section:not([data-section='story'], [data-section='eli10'], [data-section='scenario'], [data-section='visual']),
+[data-view='simple'] .full-only,
+[data-view='simple'] .toc [data-full] { display: none !important; }
+[data-view='full'] .simple-only { display: none !important; }
+
+/* Reading settings (ReadingSettings.astro). The site's <head> copies the saved choice
+   (localStorage 'msdb-reading-v1') onto <html data-read-size|data-read-lh|data-read-font>. */
+html[data-read-size='l'] { --read-scale: 1.15; }
+html[data-read-size='xl'] { --read-scale: 1.3; }
+html[data-read-size='xxl'] { --read-scale: 1.5; }
+html[data-read-lh='r'] { --read-lh: 2.05; }
+html[data-read-lh='l'] { --read-lh: 2.35; }
+:where(.answer-box .answer-text) { font-size: calc(1.05rem * var(--read-scale, 1)); line-height: var(--read-lh, 1.65); }
+:where(.lesson) :where(p, li) { font-size: calc(1rem * var(--read-scale, 1)); line-height: var(--read-lh, 1.75); }
+html[data-read-font='easy'] :is(.lesson, .answer-box, .read-sample), .read-easy { font-family: Verdana, 'Atkinson Hyperlegible', 'Comic Sans MS', 'Trebuchet MS', var(--font-sans); letter-spacing: .035em; word-spacing: .12em; }
+html[data-read-font='easy'] .lesson :is(p, li) { text-align: left; }
+:where(.read-sample) { font-size: calc(1.0625rem * var(--read-scale, 1)); line-height: var(--read-lh, 1.8); }

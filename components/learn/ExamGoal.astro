@@ -1,0 +1,97 @@
+---
+/**
+ * Exam goal (shared): asks the learner to pick an exam date, then keeps them
+ * pacing to it: days left, lessons left, lessons a day to finish on time, and
+ * an on-track / speed-up nudge. When every lesson is done it says so and
+ * points at the mock exam and (if given) where to book the real exam.
+ *
+ * Storage stays with the site: picking a date fires `learn-goal` on window
+ * with detail { date }; the site saves it and calls paintLearn({ ..., goal: { date } }).
+ */
+import { publishedItems, type LearnCourse } from '../../src/learn';
+interface Props {
+  course: LearnCourse;
+  /** e.g. "AZ-900 exam" */
+  examName: string;
+  mockHref: string;
+  mockLabel?: string;
+  /** Where to book the real exam (e.g. the Microsoft Learn exam page). */
+  bookHref?: string;
+  /** Full study plan page, if the site has one. */
+  planHref?: string;
+  class?: string;
+}
+const { course, examName, mockHref, mockLabel = 'Take a mock exam', bookHref, planHref, class: cls } = Astro.props;
+const keys = JSON.stringify(publishedItems(course).map((i) => i.key));
+---
+<section class:list={['eg', cls]} data-eg aria-labelledby="eg-h" data-goal-unset>
+  <script type="application/json" data-eg-keys set:html={keys} />
+  <div class="eg-ic" aria-hidden="true" data-eg-ic>📅</div>
+  <div class="eg-main">
+    <h2 id="eg-h" class="eg-h" data-eg-title>When is your {examName}?</h2>
+    <p class="eg-p" data-eg-text>Pick a date. We'll tell you how many lessons a day finish the course in time.</p>
+
+    <div class="eg-pace" data-eg-pace hidden>
+      <div class="eg-bar" aria-hidden="true"><span data-eg-bar></span></div>
+      <dl class="eg-stats">
+        <div><dt>Days left</dt><dd data-eg-days>0</dd></div>
+        <div><dt>Lessons left</dt><dd data-eg-left>0</dd></div>
+        <div><dt>Per day</dt><dd data-eg-perday>0</dd></div>
+      </dl>
+    </div>
+
+    <form class="eg-form" data-eg-form>
+      <label class="sr-only" for="eg-date">Exam date</label>
+      <input id="eg-date" type="date" required data-eg-date />
+      <button type="submit" class="btn btn-accent btn-sm">Set my exam date</button>
+    </form>
+
+    <div class="eg-actions" data-eg-actions hidden>
+      <button type="button" class="btn btn-outline btn-sm" data-eg-change>Change date</button>
+      {planHref && <a href={planHref} class="btn btn-outline btn-sm">Day-by-day plan</a>}
+      <a href={mockHref} class="btn btn-outline btn-sm" data-eg-mock hidden>{mockLabel}</a>
+      {bookHref && <a href={bookHref} class="btn btn-accent btn-sm" data-eg-book hidden rel="noopener" target="_blank">Book the exam ↗</a>}
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-eg]').forEach((root) => {
+    const input = root.querySelector<HTMLInputElement>('[data-eg-date]')!;
+    const form = root.querySelector<HTMLFormElement>('[data-eg-form]')!;
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    input.min = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!input.value) return;
+      window.dispatchEvent(new CustomEvent('learn-goal', { detail: { date: input.value } }));
+    });
+    root.querySelector('[data-eg-change]')!.addEventListener('click', () => {
+      form.hidden = false;
+      input.focus();
+    });
+  });
+</script>
+
+<style is:global>
+  .eg { display: flex; gap: 1rem; align-items: flex-start; margin-top: 1.5rem; padding: 1.15rem 1.25rem; border-radius: 18px; border: 1.5px solid var(--accent); background: linear-gradient(135deg, var(--pastel-blue), var(--pastel-lilac)); }
+  .eg-ic { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; border-radius: 14px; background: var(--card); font-size: 1.6rem; box-shadow: 0 6px 16px -8px rgb(0 60 140 / .4); }
+  .eg-main { flex: 1; min-width: 0; }
+  .eg-h { margin: 0; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
+  .eg-p { margin: .3rem 0 0; color: var(--text-muted); line-height: 1.55; }
+  .eg-form { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+  .eg-form[hidden] { display: none; }
+  .eg-form input { min-height: 40px; padding: 0 .7rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+  .eg-bar { height: .5rem; margin-top: .9rem; overflow: hidden; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); }
+  .eg-bar span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #0078d4, #107c10); transition: width .4s; }
+  .eg-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .7rem 0 0; }
+  .eg-stats div { padding: .45rem .6rem; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+  .eg-stats dt { font-size: .75rem; color: var(--text-muted); }
+  .eg-stats dd { margin: 0; font-size: 1.15rem; font-weight: 800; }
+  .eg-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+  .eg-actions[hidden], .eg-actions [hidden] { display: none; }
+  .eg[data-state='behind'] { border-color: #c27c0e; background: linear-gradient(135deg, var(--pastel-yellow), var(--pastel-blue)); }
+  .eg[data-state='done'] { border-color: var(--ok); background: linear-gradient(135deg, var(--pastel-green), var(--pastel-blue)); }
+  @media (max-width: 480px) { .eg { flex-direction: column; } }
+</style>

@@ -1,0 +1,66 @@
+---
+/**
+ * Learner profile + course progress (shared). Level, XP, streak, lessons done,
+ * site-specific stats and a Continue button that resumes the last lesson or the
+ * first one not yet done. Painted by the site through paintLearn().
+ */
+import { publishedItems, type LearnCourse } from '../../src/learn';
+interface Props {
+  course: LearnCourse;
+  /** Extra stats, filled by paintLearn's state.stats(): [id, label, initial]. */
+  stats?: [string, string, string][];
+  /** Shown when every lesson is done. */
+  finalTitle?: string;
+}
+const { course, stats = [], finalTitle } = Astro.props;
+const lessons = publishedItems(course).map((t) => ({ k: t.key, u: t.href!, t: t.title }));
+const json = JSON.stringify(lessons).replace(/</g, '\\u003c');
+const learner = course.learner ?? { icon: '🌱', name: 'Learner' };
+---
+<section class="lc" aria-labelledby="lc-h" data-lc data-final-href={course.final.href} data-final-label={course.final.label} data-final-title={finalTitle}>
+  <div class="lc-who">
+    <span class="lc-avatar" aria-hidden="true" data-lc-icon>{learner.icon}</span>
+    <div class="min-w-0">
+      <h2 id="lc-h" class="lc-name"><span data-lc-name>Learner</span></h2>
+      <p class="lc-level"><span data-lc-level>{learner.name}</span> · <span data-lc-xp>0</span> XP · 🔥 <span data-lc-streak>0</span>-day streak</p>
+    </div>
+  </div>
+  <div class="lc-prog">
+    <div class="flex items-baseline justify-between gap-3">
+      <p class="font-semibold">{course.code} course progress</p>
+      <p class="lc-pct" data-lc-pct>0%</p>
+    </div>
+    <div class="bar mt-2" role="progressbar" aria-label={`${course.code} course progress`} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-lc-bar><span style="width:0%"></span></div>
+    <dl class="lc-stats">
+      <div><dt>Lessons done</dt><dd><span data-lc-done>0</span> / {lessons.length}</dd></div>
+      {stats.map(([id, label, initial]) => <div><dt>{label}</dt><dd data-lc-stat={id}>{initial}</dd></div>)}
+    </dl>
+  </div>
+  <div class="lc-next">
+    <p class="text-sm text-muted" data-lc-next-label>Start here</p>
+    <p class="lc-next-t" data-lc-next-title>{lessons[0]?.t}</p>
+    <a href={lessons[0]?.u} class="btn btn-accent lc-btn" data-lc-next>Start lesson 1 <span aria-hidden="true">→</span></a>
+    <p class="mt-2 text-xs text-muted">Saved in this browser. Sign in to sync it across devices.</p>
+  </div>
+  <script type="application/json" data-lc-data set:html={json} />
+</section>
+
+<style is:global>
+  @layer components {
+    .lc { display: grid; gap: 1.25rem; border-radius: 18px; border: 1px solid var(--card-line); background: var(--card); padding: 1.25rem; box-shadow: 0 14px 34px -22px rgb(0 40 90 / .45); }
+    @media (min-width: 900px) { .lc { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); column-gap: 1.5rem; padding: 1.5rem; } .lc-who, .lc-prog { grid-column: 1; } .lc-next { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; display: flex; flex-direction: column; justify-content: center; } }
+    .lc-who { display: flex; align-items: center; gap: .9rem; }
+    .lc-avatar { display: grid; place-items: center; flex: none; width: 3.6rem; height: 3.6rem; border-radius: 999px; font-size: 1.9rem; background: linear-gradient(135deg, var(--pastel-blue), var(--pastel-lilac)); border: 2px solid var(--accent); }
+    .lc-name { font-size: 1.2rem; font-weight: 800; overflow-wrap: anywhere; }
+    .lc-level { font-size: .88rem; color: var(--text-muted); }
+    .lc-pct { font-size: 1.5rem; font-weight: 800; color: var(--accent-deep); }
+    .lc-stats { margin-top: .9rem; display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; font-size: .82rem; }
+    @media (min-width: 560px) and (max-width: 899px), (min-width: 1280px) { .lc-stats { grid-template-columns: repeat(4, 1fr); } }
+    .lc-stats div { border-radius: 10px; background: var(--pastel-grey); border: 1px solid var(--card-line); padding: .45rem .6rem; }
+    .lc-stats dt { color: var(--text-muted); }
+    .lc-stats dd { font-weight: 800; font-size: 1rem; }
+    .lc-next { border-radius: 14px; background: var(--pastel-blue); padding: 1rem; }
+    .lc-next-t { margin-top: .15rem; font-weight: 700; line-height: 1.35; }
+    .lc-btn { margin-top: .75rem; width: 100%; justify-content: center; min-height: 44px; }
+  }
+</style>

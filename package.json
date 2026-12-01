@@ -24,7 +24,10 @@
     "./account": "./src/account.ts",
     "./country": "./src/country.ts",
     "./scripts/*": "./scripts/*",
-    "./sso": "./src/sso.ts"
+    "./sso": "./src/sso.ts",
+    "./learn": "./src/learn.ts",
+    "./learn.css": "./styles/learn.css",
+    "./lesson/*": "./src/lesson/*.ts"
   },
   "files": [
     "components",
