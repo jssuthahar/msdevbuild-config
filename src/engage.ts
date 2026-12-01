@@ -51,6 +51,19 @@ const write = (key: string, value: unknown) => { try { localStorage.setItem(key,
 
 /* ------------------------------------------------------------ counting */
 
+/**
+ * Firestore reads and writes run only on the live *.msdevbuild.com sites, so
+ * localhost, previews and QA builds stay off the network (and out of the
+ * shared counts). Set localStorage 'msdb-live-preview' = '1' to read live
+ * data (announcements, who is online) on localhost while working on them.
+ */
+export function onLiveHost() {
+  try {
+    if (/(^|\.)msdevbuild\.com$/.test(location.hostname)) return true;
+    return localStorage.getItem('msdb-live-preview') === '1';
+  } catch { return false; }
+}
+
 export function mayCount() {
   try {
     const n = navigator as Navigator & { globalPrivacyControl?: boolean };
@@ -133,6 +146,7 @@ export function featureOn(key: string) {
 async function loadConfig(site: string): Promise<SiteConfig | null> {
   const cached = read<{ at: number; cfg: SiteConfig } | null>(K.cfg(site), null);
   if (cached && Date.now() - cached.at < CFG_TTL) return cached.cfg;
+  if (!onLiveHost()) return cached?.cfg ?? null;
   try {
     const res = await fetch(`${FIRESTORE_REST}/siteConfig/${encodeURIComponent(site)}`);
     if (res.status === 404) { write(K.cfg(site), { at: Date.now(), cfg: null }); return null; }

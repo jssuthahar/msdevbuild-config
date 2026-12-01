@@ -19,7 +19,7 @@
  */
 import { FIREBASE, FIRESTORE_REST } from './firebase';
 import { countryFromTimeZone, flagOf, nameOf } from './country';
-import { mayCount, type Announcement, type SiteConfig } from './engage';
+import { mayCount, onLiveHost, type Announcement, type SiteConfig } from './engage';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const minuteKey = (d: Date) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}`;
@@ -40,6 +40,7 @@ function countsOf(doc: any): Counts {
 }
 
 async function getDoc(collection: string, id: string) {
+  if (!onLiveHost()) return null;
   try { const r = await fetch(`${FIRESTORE_REST}/${collection}/${id}`); return r.ok ? await r.json() : null; } catch { return null; }
 }
 
@@ -203,6 +204,16 @@ export function startActivity(site: string) {
   bindBell();
   const cfg = (window as unknown as { __msdbConfig?: SiteConfig | null }).__msdbConfig;
   if (cfg !== undefined) paintBell(site, cfg?.announcements ?? []);
+  // Network work waits until the page has settled, and runs only on the live sites.
+  if (!onLiveHost()) return;
+  const settled = () => startNetwork(site);
+  if (document.readyState === 'complete') idle(settled); else addEventListener('load', () => idle(settled), { once: true });
+}
+
+const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => fn(), { timeout: 3000 }) : setTimeout(fn, 1500));
+
+function startNetwork(site: string) {
+  if (site !== currentSite) return;
   // Readers, not minutes: the day bucket is counted once per browser session.
   try {
     const k = `msdb:day:${site}:${dayKey(new Date())}`;
