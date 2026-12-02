@@ -1,6 +1,6 @@
 /*
  * Tokens the shared learning screens (components/learn/*) use.
- * Values match Azure Academy. Wrapped in :where() so a site that already
+ * Values match Azure. Wrapped in :where() so a site that already
  * defines a token keeps its own value. Import after tokens.css.
  */
 :where(:root) {

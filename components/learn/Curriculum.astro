@@ -32,7 +32,9 @@ let n = 0;
           <span class="cur-chev" aria-hidden="true"></span>
           <span class="cur-mtxt">
             <H class="cur-mtitle">{m.heading ?? m.title}</H>
-            <span class="cur-mmeta">{pub.length} lessons{m.meta && <> · {m.meta}</>} · <span data-mod-done>0</span> done</span>
+            {pub.length > 0
+              ? <span class="cur-mmeta">{pub.length} lessons{m.meta && <> · {m.meta}</>} · <span data-mod-done>0</span> done</span>
+              : <span class="cur-mmeta">{m.items.length} topics · coming next</span>}
           </span>
         </summary>
         <div class="cur-body">

@@ -1,5 +1,5 @@
 /**
- * Shared learning screens for every MSDEVBUILD course (Azure Academy, Python Academy, …).
+ * Shared learning screens for every MSDEVBUILD course (Azure, Python, …).
  *
  * The components in components/learn/ only render markup from plain data and
  * handle their own UI (collapse, filter, drawer, rail). They never read a site's
