@@ -19,6 +19,22 @@ export const BRAND = {
   support: { url: 'https://buymeacoffee.com/jssuthahar', label: 'Buy me a coffee' },
 } as const;
 
+export type NetworkId = 'home' | 'profile' | 'edit';
+export interface NetworkLink { id: NetworkId; label: string; href: string; icon: string }
+
+/**
+ * The common MSDEVBUILD menu, the same on every site (owner's decision, 2 Dec 2026):
+ * Home · Profile · Edit profile, in a slim strip above each site's header
+ * (components/NetworkBar.astro). Each site's own menu is unchanged below it.
+ * "Profile" starts at the Community list and becomes the signed-in person's
+ * public page (/u/{username}/) once their published username is found.
+ */
+export const NETWORK: readonly NetworkLink[] = [
+  { id: 'home', label: 'Home', href: 'https://www.msdevbuild.com/', icon: '🏠' },
+  { id: 'profile', label: 'Profile', href: 'https://www.msdevbuild.com/u/', icon: '👤' },
+  { id: 'edit', label: 'Edit profile', href: BRAND.myProfile, icon: '✏️' },
+];
+
 /**
  * Google AdSense: one publisher account for every MSDEVBUILD site (approval is
  * account-level and covers msdevbuild.com and its subdomains). `adsTxt` is the

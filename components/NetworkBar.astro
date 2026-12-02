@@ -1,0 +1,93 @@
+---
+/**
+ * The common MSDEVBUILD menu: a small glass pill with Home · Profile · Edit profile
+ * (links in NETWORK, src/brand.ts), placed in each site's header row next to the
+ * notification bell. Labels show on wide screens, icons only on smaller ones.
+ *
+ *   <NetworkBar site="azure" />   // azure.msdevbuild.com
+ *   <NetworkBar site="blog" />    // blog.msdevbuild.com
+ *   <NetworkBar site="home" />    // www.msdevbuild.com: links become on-site paths
+ *
+ * "Profile" points at the Community list (/u/) until the signed-in person's
+ * published username is found (publicProfiles/{uid}, public read), then at
+ * their own page /u/{username}/.
+ */
+import { NETWORK } from '../src/brand';
+interface Props {
+  site: 'home' | 'azure' | 'blog';
+}
+const { site } = Astro.props;
+const path = Astro.url.pathname;
+const HOME = 'https://www.msdevbuild.com';
+const local = (href: string) => (site === 'home' && href.startsWith(HOME) ? href.slice(HOME.length) : href);
+// Only "Edit profile" lights up (on /profile/); the site's own menu already marks Home.
+const current = site === 'home' && path.startsWith('/profile/') ? 'edit' : null;
+const [home, ...mine] = NETWORK.map((l) => ({ ...l, href: local(l.href) }));
+---
+<nav class="msdb-net" aria-label="MSDEVBUILD" data-msdb-net data-home={local(HOME + '/')}>
+    <div class="msdb-net-pill">
+      <a href={home.href} title={home.label}><span class="msdb-net-ic" aria-hidden="true">{home.icon}</span><span class="msdb-net-t">{home.label}</span></a>
+      {mine.map((l) => (
+        <a href={l.href} data-net={l.id} title={l.label} aria-current={current === l.id ? 'page' : undefined}><span class="msdb-net-ic" aria-hidden="true">{l.icon}</span><span class="msdb-net-t">{l.label}</span></a>
+      ))}
+    </div>
+</nav>
+
+<script>
+  import { hint, type Hint } from '../src/account';
+  import { FIRESTORE_REST } from '../src/firebase';
+  const KEY = 'msdb-net-user';
+  /** Point "Profile" at the person's public page once their username is known. */
+  const paint = async (h: Hint | null) => {
+    const bar = document.querySelector<HTMLElement>('[data-msdb-net]');
+    const a = bar?.querySelector<HTMLAnchorElement>('[data-net="profile"]');
+    if (!bar || !a) return;
+    const base = `${bar.dataset.home}u/`;
+    let name = '';
+    if (h?.uid) {
+      try { const c = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (c?.uid === h.uid) name = c.name; } catch { /* blocked */ }
+      if (!name) {
+        try {
+          const r = await fetch(`${FIRESTORE_REST}/publicProfiles/${h.uid}`);
+          if (r.ok) name = (await r.json())?.fields?.username?.stringValue || '';
+        } catch { /* offline: keep the Community link */ }
+        try { sessionStorage.setItem(KEY, JSON.stringify({ uid: h.uid, name })); } catch { /* blocked */ }
+      }
+    }
+    a.href = name ? `${base}${name}/` : base;
+    a.title = name ? 'Your public profile' : 'Community profiles (publish yours from Edit profile)';
+    if (name && location.pathname === new URL(a.href, location.href).pathname) a.setAttribute('aria-current', 'page');
+  };
+  const run = () => paint(hint());
+  run();
+  // Sign-in re-announces the same person on every load; look up again only when it is someone else.
+  let last = hint()?.uid ?? '';
+  window.addEventListener('msdb-auth', (e) => {
+    const h = (e as CustomEvent<Hint | null>).detail;
+    if ((h?.uid ?? '') === last) return;
+    last = h?.uid ?? '';
+    paint(h);
+  });
+  document.addEventListener('astro:after-swap', run);
+</script>
+
+<style is:global>
+  /* A small glass pill in the header row, next to the bell (shared glass tokens). */
+  .msdb-net { display: inline-flex; font-size: .8rem; line-height: 1; }
+  .msdb-net-pill { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--glass, rgb(255 255 255 / .7)); border: 1px solid var(--glass-line, #d5dfea); box-shadow: var(--glass-shadow, 0 4px 14px -6px rgb(0 40 100 / .25)); }
+  .msdb-net a { position: relative; display: inline-flex; align-items: center; gap: .3rem; height: 1.85rem; padding: 0 .7rem; border-radius: 999px; color: var(--text-muted, #4a5163); font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s; }
+  .msdb-net a + a::before { content: ''; position: absolute; left: -1px; top: .5rem; bottom: .5rem; width: 1px; background: var(--glass-line, #d5dfea); }
+  .msdb-net-ic { font-size: .9rem; }
+  .msdb-net a:hover { background: var(--nav-hover, rgb(0 120 212 / .08)); color: var(--text, #0b1020); }
+  .msdb-net a:hover::before, .msdb-net a:hover + a::before, .msdb-net a[aria-current='page']::before, .msdb-net a[aria-current='page'] + a::before { opacity: 0; }
+  .msdb-net a[aria-current='page'] { background: var(--nav-active, #0078d4); color: #fff; }
+  .msdb-net a:focus-visible { outline: 2px solid var(--accent, #0078d4); outline-offset: 1px; }
+  /* "Edit profile" only for someone signed in (every site sets <html data-auth="in|out">). */
+  .msdb-net a[data-net='edit'] { display: none; }
+  html[data-auth='in'] .msdb-net a[data-net='edit'] { display: inline-flex; }
+  /* Smaller screens: icons only (the label stays for screen readers and as a tooltip). */
+  @media (max-width: 1100px) {
+    .msdb-net a { width: 1.85rem; padding: 0; justify-content: center; }
+    .msdb-net-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+</style>
