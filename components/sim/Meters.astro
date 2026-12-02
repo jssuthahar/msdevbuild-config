@@ -1,0 +1,26 @@
+---
+/** Live meters for a simulation run: latency, illustrative cost, lesson-specific counters, status. */
+import type { SimLesson } from '../../src/sim/schema';
+interface Props { sim: SimLesson }
+const { sim } = Astro.props;
+---
+<div class="mt" data-mt aria-live="polite">
+  <div class="mt-m"><small>Latency</small><b data-mt-v="ms">0</b><span>ms end to end</span></div>
+  <div class="mt-m"><small>Cost</small><b data-mt-v="cost">{sim.currency} 0.00</b><span>per 1,000 requests*</span></div>
+  {sim.meters.map((m) => <div class="mt-m"><small>{m.label}</small><b data-mt-v={m.id}>0</b><span>{m.unit}</span></div>)}
+  <div class="mt-m" data-mt-status><small>Result</small><b data-mt-v="status">–</b><span data-mt-v="statusText">waiting</span></div>
+</div>
+<p class="mt-note">* {sim.pricesNote}</p>
+
+<style>
+  .mt { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .45rem; }
+  .mt-m { display: flex; flex-direction: column; padding: .5rem .65rem; border-radius: 12px; border: 1px solid var(--card-line); background: var(--card); }
+  .mt-m small { font-size: .64rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+  .mt-m b { font-size: 1.2rem; font-weight: 900; color: #0078d4; font-variant-numeric: tabular-nums; }
+  .mt-m span { font-size: .68rem; color: var(--text-muted); }
+  .mt-m[data-state='ok'] { border-color: #107c10; background: var(--pastel-green); } .mt-m[data-state='ok'] b { color: #107c10; }
+  .mt-m[data-state='fail'] { border-color: #e5484d; background: #fde7e9; } .mt-m[data-state='fail'] b { color: #c50f1f; }
+  .mt-m[data-state='warn'] { border-color: #d68a00; background: var(--pastel-yellow); } .mt-m[data-state='warn'] b { color: #8a5a00; }
+  :global([data-theme='dark']) .mt-m[data-state='fail'] { background: #3a1418; }
+  .mt-note { margin: .3rem 0 0; font-size: .7rem; color: var(--text-muted); }
+</style>

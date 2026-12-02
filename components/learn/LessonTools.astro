@@ -13,8 +13,10 @@ import ReadingSettings from './ReadingSettings.astro';
 interface Props {
   lessonKey: string;
   tutor?: boolean;
+  /** Passed to LessonNotes: the "All my bookmarks and notes" page, or null to hide the link. */
+  notesHref?: string | null;
 }
-const { lessonKey, tutor = true } = Astro.props;
+const { lessonKey, tutor = true, notesHref = '/progress/#notes' } = Astro.props;
 ---
 <div class="lesson-tools mt-5 flex flex-wrap items-center gap-3" data-slide-skip>
   <div class="view-switch inline-flex rounded-full border border-default bg-[var(--pastel-grey)] p-1 text-sm font-semibold" role="group" aria-label="How much detail">
@@ -71,7 +73,7 @@ const { lessonKey, tutor = true } = Astro.props;
   </div>}
 </div>
 
-<LessonNotes lessonKey={lessonKey} />
+<LessonNotes lessonKey={lessonKey} allNotesHref={notesHref} />
 <ReadingSettings />
 
 <style is:global>

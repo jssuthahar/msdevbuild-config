@@ -30,7 +30,10 @@
     "./lesson/*": "./src/lesson/*.ts",
     "./exam": "./src/exam/index.ts",
     "./exam/build": "./src/exam/build.ts",
-    "./exam/types": "./src/exam/types.ts"
+    "./exam/types": "./src/exam/types.ts",
+    "./sim": "./src/sim/schema.ts",
+    "./sim/run": "./src/sim/run.ts",
+    "./sim/sound": "./src/sim/sound.ts"
   },
   "files": [
     "components",

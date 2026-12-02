@@ -1,0 +1,30 @@
+---
+/** Failure and feature switches for a simulation. Native checkboxes in one fieldset. */
+import type { SimLesson } from '../../src/sim/schema';
+interface Props { sim: SimLesson }
+const { sim } = Astro.props;
+---
+<fieldset class="tg" data-tg>
+  <legend>Break it: switch one on, then send a request</legend>
+  {sim.toggles.map((t) => (
+    <label class:list={['tg-row', `tg-${t.kind}`]}>
+      <input type="checkbox" data-toggle={t.id} />
+      <span class="tg-ic" aria-hidden="true">{t.icon}</span>
+      <span class="tg-tx"><b>{t.label}</b><small data-tg-note={t.id}>{t.kind === 'failure' ? 'Failure' : 'Feature'}{t.guard ? ' · your build can fix this' : ''}</small></span>
+    </label>
+  ))}
+</fieldset>
+
+<style>
+  .tg { display: grid; gap: .35rem; margin: 0; padding: .7rem; border-radius: 14px; border: 1px solid var(--card-line); background: var(--pastel-grey); }
+  .tg legend { padding: 0 .3rem; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .tg-row { display: flex; align-items: flex-start; gap: .5rem; padding: .45rem .55rem; border-radius: 10px; background: var(--card); border: 1.5px solid transparent; cursor: pointer; }
+  .tg-row:has(input:checked) { border-color: #e5484d; }
+  .tg-feature:has(input:checked) { border-color: #107c10; }
+  .tg-row input { margin-top: .2rem; width: 1rem; height: 1rem; accent-color: #e5484d; }
+  .tg-feature input { accent-color: #107c10; }
+  .tg-row:has(input:focus-visible) { outline: 2px solid #0078d4; }
+  .tg-ic { font-size: 1.2rem; }
+  .tg-tx { display: flex; flex-direction: column; } .tg-tx b { font-size: .84rem; } .tg-tx small { font-size: .72rem; color: var(--text-muted); }
+  .tg-tx small[data-fixed] { color: #107c10; font-weight: 700; }
+</style>

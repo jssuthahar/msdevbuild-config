@@ -8,8 +8,10 @@
 import { HL_COLORS } from '../../src/lesson/notes';
 interface Props {
   lessonKey: string;
+  /** "All my bookmarks and notes" page. null hides the link on sites without one (Azure has /progress/). */
+  allNotesHref?: string | null;
 }
-const { lessonKey } = Astro.props;
+const { lessonKey, allNotesHref = '/progress/#notes' } = Astro.props;
 ---
 <div data-lesson-notes={lessonKey} data-slide-skip hidden></div>
 
@@ -66,7 +68,7 @@ const { lessonKey } = Astro.props;
   <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-default pt-4">
     <button type="button" class="btn btn-outline btn-sm" data-notes-read>🔊 Read my notes</button>
     <button type="button" class="btn btn-outline btn-sm" data-notes-download>⬇ Download as Markdown</button>
-    <a href="/progress/#notes" class="btn btn-outline btn-sm">All my bookmarks and notes</a>
+    {allNotesHref && <a href={allNotesHref} class="btn btn-outline btn-sm">All my bookmarks and notes</a>}
   </div>
 </dialog>
 

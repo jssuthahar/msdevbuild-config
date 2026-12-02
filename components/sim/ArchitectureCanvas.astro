@@ -1,0 +1,77 @@
+---
+/**
+ * Architecture canvas for "Simulate on Azure": boxes (HTML buttons) over SVG arrows on a
+ * 1000 × 600 grid, plus a packet that travels a hop. Driven by src/sim/client.ts:
+ * boxes get is-ghost (not built yet), is-active, is-ok / is-fail / is-reroute; links get is-on.
+ * Tap a box: its service, role and why it matters. Scrolls sideways on small screens.
+ */
+import type { SimLesson } from '../../src/sim/schema';
+interface Props { sim: SimLesson }
+const { sim } = Astro.props;
+const W = 1000, H = 600, BW = 148, BH = 56;
+const by = Object.fromEntries(sim.services.map((s) => [s.id, s]));
+const seg = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const k = Math.min((BW / 2 + 6) / Math.abs(dx || 1e-9), (BH / 2 + 6) / Math.abs(dy || 1e-9));
+  return { x1: a.x + dx * k, y1: a.y + dy * k, x2: b.x - dx * k, y2: b.y - dy * k };
+};
+---
+<div class="sa-canvas-wrap" data-sa-canvas>
+  <div class="sa-canvas" style={`aspect-ratio:${W}/${H}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} class="sa-svg" aria-hidden="true">
+      <defs><marker id={`sa-arrow-${sim.id}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" /></marker></defs>
+      {sim.links.map((l) => { const s = seg(by[l.from], by[l.to]); return <line class="sa-link" data-link={`${l.from}>${l.to}`} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} marker-end={`url(#sa-arrow-${sim.id})`} />; })}
+    </svg>
+    {sim.services.map((s) => (
+      <button type="button" class:list={['sa-box', `k-${s.kind ?? 'azure'}`]} data-svc={s.id} data-x={s.x} data-y={s.y}
+        style={`left:${(s.x / W) * 100}%;top:${(s.y / H) * 100}%;width:${(BW / W) * 100}%;height:${(BH / H) * 100}%`}
+        aria-label={`${s.name}: ${s.service}. ${s.role}`}>
+        <span class="sa-ic" aria-hidden="true">{s.icon}</span>
+        <span class="sa-tx"><b>{s.name}</b><small>{s.service}</small></span>
+        <i class="sa-badge" aria-hidden="true"></i>
+      </button>
+    ))}
+    <span class="sa-pkt" data-sa-pkt hidden><em data-sa-pkt-label></em></span>
+  </div>
+</div>
+<div class="sa-info" data-sa-info hidden></div>
+<script type="application/json" data-sa-services set:html={JSON.stringify(sim.services.map(({ id, name, service, role, why, icon }) => ({ id, name, service, role, why, icon }))).replace(/</g, '\\u003c')} />
+
+<style>
+  .sa-canvas-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--card-line); background: var(--card); }
+  .sa-canvas { position: relative; min-width: 760px; margin: .4rem; background-image: radial-gradient(color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px); background-size: 22px 22px; border-radius: 12px; }
+  .sa-svg { position: absolute; inset: 0; width: 100%; height: 100%; color: color-mix(in srgb, #0078d4 55%, transparent); }
+  .sa-link { stroke: currentColor; stroke-width: 2; stroke-dasharray: 6 6; transition: stroke .3s, stroke-width .3s; }
+  .sa-link.is-on { stroke: #0078d4; stroke-width: 3.5; stroke-dasharray: 10 6; animation: sa-march .6s linear infinite; }
+  .sa-link.is-fail { stroke: #e5484d; stroke-width: 3.5; stroke-dasharray: none; }
+  .sa-link.is-reroute { stroke: #107c10; stroke-width: 3.5; }
+  @keyframes sa-march { to { stroke-dashoffset: -16; } }
+  .sa-box { position: absolute; transform: translate(-50%, -50%); z-index: 1; display: flex; align-items: center; gap: .4rem; padding: .25rem .45rem; border-radius: 12px; border: 1.5px solid color-mix(in srgb, #0078d4 45%, transparent); background: var(--card); text-align: left; box-shadow: 0 6px 16px -12px rgb(0 0 0 / .5); transition: opacity .35s, filter .35s, border-color .3s, box-shadow .3s, background .3s; }
+  .sa-box.k-user { border-color: #8a8886; background: color-mix(in srgb, #8a8886 12%, var(--card)); }
+  .sa-box.k-external { border-style: dashed; border-color: #8a8886; }
+  .sa-box:focus-visible { outline: 3px solid #0078d4; outline-offset: 2px; }
+  .sa-ic { font-size: 1.3rem; line-height: 1; }
+  .sa-tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+  .sa-tx b { font-size: .76rem; } .sa-tx small { font-size: .62rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sa-badge { position: absolute; top: -.55rem; right: -.45rem; display: none; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 999px; font-size: .62rem; font-style: normal; font-weight: 900; color: #fff; }
+  .sa-box.is-ghost { opacity: .32; filter: grayscale(1); border-style: dashed; }
+  .sa-box.is-built { animation: sa-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes sa-pop { 40% { transform: translate(-50%, -50%) scale(1.14); } }
+  .sa-box.is-active { border-color: #0078d4; box-shadow: 0 0 0 4px color-mix(in srgb, #0078d4 25%, transparent); }
+  .sa-box.is-fail { border-color: #e5484d; background: #fde7e9; box-shadow: 0 0 0 4px rgb(229 72 77 / .25); }
+  .sa-box.is-fail .sa-badge { display: grid; background: #e5484d; }
+  .sa-box.is-reroute { border-color: #107c10; background: var(--pastel-green); }
+  .sa-box.is-amber { border-color: #d68a00; box-shadow: 0 0 0 4px rgb(214 138 0 / .25); }
+  .sa-box.is-skip { opacity: .4; }
+  :global([data-theme='dark']) .sa-box.is-fail { background: #3a1418; }
+  .sa-pkt { position: absolute; z-index: 2; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 999px; background: #0078d4; box-shadow: 0 0 0 6px rgb(0 120 212 / .25); pointer-events: none; }
+  .sa-pkt[data-tone='red'] { background: #e5484d; box-shadow: 0 0 0 6px rgb(229 72 77 / .3); }
+  .sa-pkt[data-tone='green'] { background: #107c10; box-shadow: 0 0 0 6px rgb(16 124 16 / .3); }
+  .sa-pkt[data-tone='amber'] { background: #d68a00; }
+  .sa-pkt em { position: absolute; left: 50%; bottom: 150%; transform: translateX(-50%); padding: .12rem .45rem; border-radius: 999px; background: #1b1a19; color: #fff; font-size: .66rem; font-style: normal; font-weight: 700; white-space: nowrap; }
+  .sa-info { display: flex; gap: .6rem; margin-top: .6rem; padding: .7rem .9rem; border-radius: 12px; background: var(--pastel-blue); font-size: .9rem; line-height: 1.5; }
+  .sa-info :global(b) { display: block; }
+  .sa-info :global(em) { font-style: normal; font-weight: 700; color: var(--accent-deep); }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .sa-link.is-on, .sa-box.is-built { animation: none; } .sa-box { transition: none; } }
+</style>

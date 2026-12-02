@@ -1,0 +1,107 @@
+---
+/**
+ * A mock Azure portal for building a lesson's architecture one resource at a time:
+ * Create a resource → Basics (fields with defaults and a "why" for each) → Review + create →
+ * deployment progress → done. Nothing is deployed. Driven by src/sim/client.ts.
+ */
+import type { SimLesson } from '../../src/sim/schema';
+interface Props { sim: SimLesson }
+const { sim } = Astro.props;
+const by = Object.fromEntries(sim.services.map((s) => [s.id, s]));
+---
+<div class="pm" data-pm>
+  <div class="pm-top" aria-hidden="true"><span class="pm-brand">Microsoft Azure <i>(simulated)</i></span><span class="pm-search">🔍 Search resources, services and docs</span><span class="pm-me">👤</span></div>
+  <div class="pm-body">
+    <nav class="pm-steps" aria-label="Resources to create">
+      <p class="pm-steps-h">Your build</p>
+      <ol>{sim.build.map((b, i) => <li><button type="button" data-pm-step={i}><span class="pm-st" data-pm-status>○</span><span aria-hidden="true">{by[b.service].icon}</span> {by[b.service].service}</button></li>)}</ol>
+      <button type="button" class="pm-all" data-pm-all>⚡ Deploy all with defaults</button>
+    </nav>
+    <div class="pm-main">
+      {sim.build.map((b, i) => (
+        <section class="pm-blade" data-pm-blade={i} hidden={i !== 0} aria-label={b.blade}>
+          <p class="pm-crumb">Home › Create a resource › {by[b.service].service}</p>
+          <h3 class="pm-h"><span aria-hidden="true">{by[b.service].icon}</span> {b.blade}</h3>
+          <div class="pm-tabs" aria-hidden="true"><span class="on">Basics</span><span>Networking</span><span>Tags</span><span>Review + create</span></div>
+          <div class="pm-form">
+            {b.fields.map((f) => {
+              const id = `pm-${sim.id}-${b.service}-${f.key}`;
+              const key = `${b.service}.${f.key}`;
+              return (
+                <div class="pm-field">
+                  <label for={id}>{f.label}{f.unit && <span class="pm-unit"> ({f.unit})</span>}</label>
+                  {f.type === 'select' ? (
+                    <select id={id} data-key={key}>{f.options!.map((o) => <option value={o} selected={o === String(f.default)}>{o}</option>)}</select>
+                  ) : f.type === 'toggle' ? (
+                    <span class="pm-toggle"><input id={id} type="checkbox" data-key={key} checked={f.default === true} /><span>{f.default === true ? 'On' : 'Off'}</span></span>
+                  ) : (
+                    <input id={id} type={f.type === 'number' ? 'number' : 'text'} data-key={key} value={String(f.default)} />
+                  )}
+                  <p class="pm-why">ⓘ {f.why}</p>
+                </div>
+              );
+            })}
+          </div>
+          <div class="pm-bar">
+            <button type="button" class="pm-create" data-pm-create={i}>Review + create</button>
+            <span class="pm-valid">✓ Validation passed</span>
+          </div>
+          <div class="pm-deploy" data-pm-deploy hidden>
+            <p class="pm-dh" data-pm-dtext>Deployment in progress…</p>
+            <div class="pm-prog"><span data-pm-prog></span></div>
+            <p class="pm-dsub">Microsoft.{by[b.service].service.replace(/^Azure /, '').replace(/\s+/g, '')} · resource group <code>rg-{sim.id}</code></p>
+          </div>
+        </section>
+      ))}
+      <div class="pm-done" data-pm-done hidden>
+        <p class="pm-done-ic" aria-hidden="true">🎉</p>
+        <p><b>Everything is deployed.</b> Your architecture is lit up below. Go to <b>Run</b> to send a request through it.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .pm { overflow: hidden; border-radius: 16px; border: 1px solid var(--card-line); background: var(--card); font-size: .9rem; }
+  .pm-top { display: flex; align-items: center; gap: 1rem; padding: .45rem .9rem; background: #1b1a19; color: #fff; font-size: .8rem; }
+  .pm-brand { font-weight: 700; } .pm-brand i { font-weight: 400; color: #c8c6c4; }
+  .pm-search { flex: 1; max-width: 26rem; padding: .25rem .7rem; border-radius: 6px; background: #3b3a39; color: #c8c6c4; }
+  .pm-body { display: grid; min-height: 22rem; }
+  @media (min-width: 760px) { .pm-body { grid-template-columns: 15rem 1fr; } }
+  .pm-steps { padding: .8rem; border-right: 1px solid var(--card-line); background: var(--pastel-grey); }
+  .pm-steps-h { margin: 0 0 .4rem; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+  .pm-steps ol { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
+  .pm-steps li button { display: flex; align-items: center; gap: .4rem; width: 100%; padding: .4rem .5rem; border-radius: 8px; text-align: left; font-size: .8rem; font-weight: 600; }
+  .pm-steps li button:hover, .pm-steps li button[aria-current='step'] { background: var(--card); }
+  .pm-steps li button[aria-current='step'] { box-shadow: inset 3px 0 0 #0078d4; }
+  .pm-st { width: 1rem; text-align: center; color: var(--text-muted); }
+  .pm-steps li button[data-done] .pm-st { color: #107c10; }
+  .pm-all { width: 100%; margin-top: .7rem; padding: .45rem .5rem; border-radius: 8px; border: 1px dashed #0078d4; color: var(--accent-deep); font-size: .78rem; font-weight: 700; }
+  .pm-main { padding: 1rem 1.1rem; min-width: 0; }
+  .pm-crumb { margin: 0; font-size: .72rem; color: var(--text-muted); }
+  .pm-h { margin: .2rem 0 .5rem !important; font-size: 1.15rem !important; font-weight: 700; }
+  .pm-tabs { display: flex; gap: 1rem; border-bottom: 1px solid var(--card-line); font-size: .8rem; color: var(--text-muted); }
+  .pm-tabs span { padding: .3rem 0; } .pm-tabs .on { color: #0078d4; border-bottom: 2px solid #0078d4; font-weight: 700; }
+  .pm-form { display: grid; gap: .7rem; margin-top: .8rem; }
+  .pm-field { display: grid; gap: .2rem .8rem; }
+  @media (min-width: 700px) { .pm-field { grid-template-columns: 11rem minmax(0, 18rem); align-items: start; } .pm-why { grid-column: 2; padding-top: 0 !important; } }
+  .pm-field label { font-weight: 600; font-size: .84rem; padding-top: .3rem; }
+  .pm-unit { font-weight: 400; color: var(--text-muted); }
+  .pm-field :is(select, input[type='text'], input[type='number']) { width: 100%; padding: .35rem .5rem; border-radius: 4px; border: 1px solid #8a8886; background: var(--bg); color: var(--text); font-size: .84rem; }
+  .pm-field :is(select, input):focus-visible { outline: 2px solid #0078d4; }
+  .pm-toggle { display: flex; align-items: center; gap: .4rem; padding-top: .3rem; } .pm-toggle input { width: 1.1rem; height: 1.1rem; accent-color: #0078d4; }
+  .pm-why { margin: 0; font-size: .76rem; line-height: 1.4; color: var(--text-muted); padding-top: .3rem; }
+  .pm-bar { display: flex; align-items: center; gap: .8rem; margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--card-line); }
+  .pm-create { padding: .45rem 1rem; border-radius: 4px; background: #0078d4; color: #fff; font-weight: 700; font-size: .84rem; }
+  .pm-create:disabled { opacity: .5; }
+  .pm-valid { font-size: .78rem; color: #107c10; }
+  .pm-deploy { margin-top: .9rem; padding: .8rem; border-radius: 8px; background: var(--pastel-blue); }
+  .pm-dh { margin: 0 0 .4rem; font-weight: 700; }
+  .pm-prog { height: 6px; border-radius: 9px; background: var(--card-line); overflow: hidden; }
+  .pm-prog span { display: block; width: 0; height: 100%; background: #0078d4; transition: width .2s linear; }
+  .pm-deploy[data-ok] { background: var(--pastel-green); } .pm-deploy[data-ok] .pm-prog span { background: #107c10; }
+  .pm-dsub { margin: .4rem 0 0; font-size: .74rem; color: var(--text-muted); }
+  .pm-done { display: grid; place-items: center; gap: .3rem; min-height: 14rem; text-align: center; }
+  .pm-done-ic { font-size: 2.6rem; margin: 0; }
+  [hidden] { display: none !important; }
+</style>
