@@ -19,7 +19,7 @@
  */
 import { FIREBASE, FIRESTORE_REST } from './firebase';
 import { COUNTRY_NAMES } from './country';
-import { ssoShare, ssoToken, ssoSignOut, ssoState, ssoSignedOutElsewhere } from './sso';
+import { ssoKeep, ssoToken, ssoSignOut, ssoState, ssoWatch } from './sso';
 
 export interface Hint { uid: string; name: string; email: string; photo: string }
 export interface Profile { name: string; headline: string; bio: string; country: string; linkedin: string; github: string; website: string; updatedAt?: string }
@@ -135,18 +135,14 @@ function getAuth() {
     let first = true;
     m.onAuthStateChanged(auth, async (u: any) => {
       try { if (sessionStorage.getItem('msdb-auth-redirect')) fresh = true; sessionStorage.removeItem('msdb-auth-redirect'); } catch { /* blocked */ }
-      // Only the first report on a page is the remembered user. Signed out on
-      // another MSDEVBUILD site since, and not signing in here now? Sign out.
+      // Only the first report on a page is the remembered user.
       const remembered = first && !fresh;
       first = false;
-      if (u && remembered && ssoSignedOutElsewhere()) {
-        await m.signOut(auth);
-        return;
-      }
       if (u) {
+        // A new sign-in is shared with the other MSDEVBUILD sites; a remembered
+        // one is kept only while the shared session lives (src/sso.ts).
+        if (!(await ssoKeep(u, !remembered))) { await m.signOut(auth); return; }
         setHint({ uid: u.uid, name: u.displayName || 'Reader', email: u.email || '', photo: u.photoURL || '' });
-        // Share it, so the other MSDEVBUILD sites sign in too (src/sso.ts).
-        if (ssoState() !== 'in') void u.getIdToken().then(ssoShare).catch(() => {});
         return;
       }
       // Signed out here: signed in on another MSDEVBUILD site? Then sign in quietly.
@@ -218,6 +214,11 @@ export function startAccount(options: AccountOptions) {
   // Astro's ClientRouter copies the new page's <html> attributes on every soft
   // navigation, which drops data-auth and hides both Sign in and the avatar.
   // Put it back before the new page paints.
+  // Signed out on another MSDEVBUILD site while this tab sat open: follow on focus.
+  ssoWatch(() => {
+    if (!hint()) return;
+    void getAuth().then(({ auth, m }) => m.signOut(auth)).finally(() => setHint(null));
+  });
   document.addEventListener('astro:after-swap', () => {
     document.documentElement.dataset.auth = hint() ? 'in' : 'out';
   });
