@@ -11,9 +11,14 @@
  * goes straight to the course.
  *
  * Rendered by CourseDetails, so Azure, Python and System Design course pages
- * all get it; a site layout can render it too (extra copies remove
- * themselves). Pass startPopup={false} to such a layout
- * where CourseDetails already renders it. A link may carry data-course="AZ-104 Azure Administrator". State is the same as the lesson popup (src/support.ts):
+ * all get it. A site layout can render it for its other pages (Azure Base does,
+ * skipped via startPopup={false} where CourseDetails already renders it; any
+ * stray second copy removes itself). A link may carry its own course name:
+ * data-course="AZ-104". Markup sits in a <template> and styles load from
+ * ./start-popup-styles.ts, both on the first click, so crawlers and pages
+ * without a click pay nothing.
+ *
+ * State is the same as the lesson popup (src/support.ts):
  *   - coffee or a share = the global "completed" choice, so the lesson popup
  *     never asks again either;
  *   - later / × / Esc = remembered as the "start-learning" key, so this step is
