@@ -1,0 +1,322 @@
+---
+/**
+ * First "Start learning" click: a small thank-you step before the course opens.
+ *
+ *   <StartLearningPopup course="RAG Assistant" />
+ *
+ * Catches a plain click on any [data-start-learning] (or [data-start-gate]) link
+ * on the page. The very first time, on any MSDEVBUILD site, it shows three
+ * choices: Buy me a coffee, Share with your friends (message filled in for
+ * them, editable), or I'll do it later. After that every Start learning click
+ * goes straight to the course.
+ *
+ * Rendered by CourseDetails, so Azure, Python and System Design course pages
+ * all get it; a site layout can render it too (extra copies remove
+ * themselves). Pass startPopup={false} to such a layout
+ * where CourseDetails already renders it. A link may carry data-course="AZ-104 Azure Administrator". State is the same as the lesson popup (src/support.ts):
+ *   - coffee or a share = the global "completed" choice, so the lesson popup
+ *     never asks again either;
+ *   - later / × / Esc = remembered as the "start-learning" key, so this step is
+ *     shown once only; the lesson popup still asks on its own terms.
+ * Admin switch: the same "supportPrompt" feature as the lesson popup.
+ */
+import { BRAND, SUPPORT_PROMPT } from '../src/brand';
+
+interface Props { course?: string }
+const { course = '' } = Astro.props;
+---
+<dialog id="msdb-start" class="mss not-prose" data-course={course} data-fallback-url={SUPPORT_PROMPT.shareUrl}>
+  <!-- In a <template> so crawlers and answer engines never see it: built on the first click. -->
+  <template data-mss-tpl>
+  <button type="button" class="mss-x" data-mss-later aria-label="Close and start learning">×</button>
+
+  <div class="mss-step" data-mss-step="ask">
+    <div class="mss-cup" aria-hidden="true">🚀</div>
+    <h2 id="mss-title" class="mss-title">Ready to start{course ? <> <span class="mss-course">{course}</span></> : null}?</h2>
+    <p id="mss-sub" class="mss-sub">This course is free, and it stays free. If it helps you, one small thing keeps it going.</p>
+
+    <div class="mss-actions">
+      <a class="mss-btn mss-coffee" href={BRAND.support.url} target="_blank" rel="noopener" data-mss-coffee>
+        <span aria-hidden="true">☕</span> Buy me a coffee
+      </a>
+      <button type="button" class="mss-btn mss-share" data-mss-open-share>
+        <span aria-hidden="true">💬</span> Share with your friends
+      </button>
+      <button type="button" class="mss-later" data-mss-later>I'll do it later, start learning <span aria-hidden="true">→</span></button>
+    </div>
+  </div>
+
+  <div class="mss-step" data-mss-step="share" hidden>
+    <h2 class="mss-title">Share with your friends</h2>
+    <p class="mss-sub">We filled in a message for you. Change anything you like.</p>
+    <label class="mss-label" for="mss-msg">Your message</label>
+    <textarea id="mss-msg" class="mss-msg" rows="5" data-mss-msg></textarea>
+    <div class="mss-share-grid">
+      <button type="button" class="mss-chan mss-native" data-mss-chan="native" hidden><span aria-hidden="true">📤</span> Share…</button>
+      <button type="button" class="mss-chan" data-mss-chan="whatsapp" style="--c:#25d366"><span aria-hidden="true">🟢</span> WhatsApp</button>
+      <button type="button" class="mss-chan" data-mss-chan="linkedin" style="--c:#0a66c2"><span aria-hidden="true">in</span> LinkedIn</button>
+      <button type="button" class="mss-chan" data-mss-chan="x" style="--c:#111"><span aria-hidden="true">𝕏</span> X</button>
+      <button type="button" class="mss-chan" data-mss-chan="email" style="--c:#6b4a2b"><span aria-hidden="true">✉️</span> Email</button>
+      <button type="button" class="mss-chan" data-mss-chan="copy" style="--c:#3a2f9e"><span aria-hidden="true">📋</span> <span data-mss-copy-label>Copy message</span></button>
+    </div>
+    <button type="button" class="mss-back" data-mss-back>← Back</button>
+  </div>
+
+  <div class="mss-step" data-mss-step="thanks" hidden>
+    <div class="mss-cup" aria-hidden="true">❤️</div>
+    <h2 class="mss-title">Thank you!</h2>
+    <p class="mss-sub" data-mss-thanks>You just helped keep this course free for the next learner.</p>
+    <a class="mss-btn mss-go" href="#" data-mss-go>Start learning <span aria-hidden="true">→</span></a>
+  </div>
+  </template>
+</dialog>
+
+<style is:global>
+  .mss {
+    position: fixed; inset: 0; margin: auto; height: fit-content;
+    --mss-bg: linear-gradient(150deg, #fffaf0 0%, #fff1da 60%, #ffe6c2 100%);
+    --mss-line: #f1d19b;
+    --mss-text: #3b2410;
+    --mss-muted: #6b4a2b;
+    width: min(26rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 1.6rem 1.4rem 1.3rem;
+    border: 1px solid var(--mss-line);
+    border-radius: 1.3rem;
+    background: var(--mss-bg);
+    color: var(--mss-text);
+    box-shadow: 0 30px 70px -20px rgb(120 60 10 / 0.5);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    overflow-y: auto;
+  }
+  .mss::backdrop { background: rgb(10 16 32 / 0.55); backdrop-filter: blur(2px); }
+  [data-theme='dark'] .mss {
+    --mss-bg: linear-gradient(150deg, #2a1d10 0%, #33220f 60%, #3d2810 100%);
+    --mss-line: #6b4a22;
+    --mss-text: #fbeedd;
+    --mss-muted: #e5cfb3;
+  }
+  .mss[open] { animation: mss-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+  @keyframes mss-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: none; } }
+  .mss-step[hidden] { display: none; }
+  .mss-step { text-align: center; }
+
+  .mss-x {
+    position: absolute; top: 0.6rem; right: 0.6rem; width: 2rem; height: 2rem;
+    display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent;
+    cursor: pointer; font-size: 1.4rem; line-height: 1; color: var(--mss-muted);
+  }
+  .mss-x:hover { background: rgb(160 90 20 / 0.12); color: var(--mss-text); }
+  .mss-cup {
+    width: 3.4rem; height: 3.4rem; margin: 0 auto 0.6rem; display: grid; place-items: center;
+    border-radius: 50%; background: #ffdd00; font-size: 1.7rem; box-shadow: 0 6px 16px -4px rgb(180 120 0 / 0.5);
+  }
+  .mss-title { margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.3; color: var(--mss-text); }
+  .mss-course { color: #b0560a; }
+  [data-theme='dark'] .mss-course { color: #ffc46b; }
+  .mss-sub { margin: 0.45rem 0 0; font-size: 0.93rem; line-height: 1.5; color: var(--mss-muted); }
+
+  .mss-actions { margin-top: 1.2rem; display: grid; gap: 0.6rem; }
+  .mss-btn {
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%;
+    min-height: 2.9rem; padding: 0.6rem 1rem; border: 0; border-radius: 0.9rem; cursor: pointer;
+    font: inherit; font-size: 1rem; font-weight: 750; text-decoration: none !important;
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .mss-btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .mss-coffee { background: #ffdd00; color: #1f1300 !important; box-shadow: 0 8px 18px -8px rgb(180 120 0 / 0.7); }
+  .mss-share { background: #0a66c2; color: #fff !important; box-shadow: 0 8px 18px -8px rgb(10 102 194 / 0.7); }
+  .mss-go { margin-top: 1.1rem; background: var(--accent, #0078d4); color: #fff !important; }
+  .mss-later, .mss-back {
+    width: 100%; margin-top: 0.2rem; padding: 0.6rem 0.75rem; border: 1px solid var(--mss-line);
+    border-radius: 0.9rem; background: rgb(255 255 255 / 0.35); cursor: pointer;
+    font: inherit; font-size: 0.92rem; font-weight: 650; color: var(--mss-muted);
+  }
+  .mss-later:hover, .mss-back:hover { background: rgb(255 255 255 / 0.6); }
+  [data-theme='dark'] .mss-later, [data-theme='dark'] .mss-back { background: rgb(0 0 0 / 0.15); }
+  .mss-back { margin-top: 0.9rem; }
+
+  .mss-label { display: block; margin-top: 1rem; text-align: left; font-size: 0.8rem; font-weight: 700; color: var(--mss-muted); }
+  .mss-msg {
+    display: block; width: 100%; margin-top: 0.3rem; padding: 0.65rem 0.75rem; resize: vertical;
+    border: 1px solid var(--mss-line); border-radius: 0.8rem; background: rgb(255 255 255 / 0.7);
+    font: inherit; font-size: 0.88rem; line-height: 1.45; color: #2a1a0a;
+  }
+  [data-theme='dark'] .mss-msg { background: rgb(0 0 0 / 0.25); color: var(--mss-text); }
+  .mss-share-grid { margin-top: 0.8rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .mss-chan {
+    display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.6rem;
+    padding: 0.5rem; border: 0; border-radius: 0.8rem; cursor: pointer; background: var(--c, #0a66c2); color: #fff;
+    font: inherit; font-size: 0.9rem; font-weight: 700;
+  }
+  .mss-chan[hidden] { display: none; }
+  .mss-chan:hover { filter: brightness(1.1); }
+  .mss-native, [data-mss-chan="copy"] { grid-column: 1 / -1; }
+  .mss-native { background: #0a66c2; }
+  .mss-btn:focus-visible, .mss-later:focus-visible, .mss-back:focus-visible, .mss-chan:focus-visible, .mss-x:focus-visible, .mss-msg:focus-visible {
+    outline: 3px solid var(--accent, #0078d4); outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mss[open] { animation: none; }
+    .mss-btn { transition: none; }
+    .mss-btn:hover { transform: none; }
+  }
+</style>
+
+<script>
+  import { featureOn } from '../src/engage';
+  import { readSupportPrompt, syncSupportPrompt, shouldShow, recordSupportAction, recordLessonDismissed } from '../src/support';
+
+  type Gtag = (cmd: 'event', name: string, params?: Record<string, string>) => void;
+
+  /** Stored like a dismissed lesson, so it rides the same cookie / cache / account copies. */
+  const KEY = 'start-learning';
+  const LINKS = '[data-start-learning], [data-start-gate]';
+
+  // A site layout and CourseDetails may both render it: keep the first copy only.
+  document.querySelectorAll('#msdb-start').forEach((d, i) => { if (i > 0) d.remove(); });
+  const dlg = document.getElementById('msdb-start') as HTMLDialogElement | null;
+
+  if (dlg && !dlg.dataset.mssStarted && typeof dlg.showModal === 'function') {
+    dlg.dataset.mssStarted = '1';
+    void syncSupportPrompt(); // a choice made on another device counts too
+
+    // The summary card's banner names the course best ("AIS-103 RAG Assistant").
+    const bannerText = (sel: string) => document.querySelector(sel)?.textContent?.trim() ?? '';
+    const banner = [bannerText('.cd-banner-code'), bannerText('.cd-banner-name')].filter(Boolean).join(' ');
+    const pageCourse = banner || dlg.dataset.course || '';
+    let course = pageCourse;
+    /* Built on the first click only (see the <template> above). */
+    let ready = false;
+    let title: HTMLElement, steps: NodeListOf<HTMLElement>, msg: HTMLTextAreaElement, go: HTMLAnchorElement, copyLabel: HTMLElement;
+    let target = '';
+    const setup = () => {
+      if (ready) return;
+      ready = true;
+      const tpl = dlg.querySelector<HTMLTemplateElement>('template[data-mss-tpl]')!;
+      dlg.append(tpl.content.cloneNode(true));
+      title = dlg.querySelector<HTMLElement>('#mss-title')!;
+      // Label the dialog only once the labels exist.
+      dlg.setAttribute('aria-labelledby', 'mss-title');
+      dlg.setAttribute('aria-describedby', 'mss-sub');
+      steps = dlg.querySelectorAll<HTMLElement>('[data-mss-step]');
+      msg = dlg.querySelector<HTMLTextAreaElement>('[data-mss-msg]')!;
+      go = dlg.querySelector<HTMLAnchorElement>('[data-mss-go]')!;
+      copyLabel = dlg.querySelector<HTMLElement>('[data-mss-copy-label]')!;
+      bind();
+    };
+
+    /** A link can name its own course (data-course), e.g. "Start AZ-104 free" on a roadmap. */
+    const setCourse = (name: string) => {
+      course = name;
+      title.replaceChildren('Ready to start');
+      if (name) { const b = document.createElement('span'); b.className = 'mss-course'; b.textContent = name; title.append(' ', b); }
+      title.append('?');
+    };
+
+    const track = (name: string, extra: Record<string, string> = {}) => {
+      const g = (window as unknown as { gtag?: Gtag }).gtag;
+      try { g?.('event', name, { course, site: location.hostname, ...extra }); } catch { /* optional */ }
+    };
+
+    const step = (name: string) => {
+      steps.forEach((s) => (s.hidden = s.dataset.mssStep !== name));
+      const first = dlg.querySelector<HTMLElement>(`[data-mss-step="${name}"]`)?.querySelector<HTMLElement>('a, button, textarea');
+      first?.focus({ preventScroll: true });
+    };
+
+    /** The course page on the live site (localhost shares the public address instead). */
+    const pageUrl = () => (/(^|\.)msdevbuild\.com$/.test(location.hostname)
+      ? location.origin + location.pathname
+      : dlg.dataset.fallbackUrl || 'https://www.msdevbuild.com/');
+
+    const defaultMessage = () =>
+      `I'm learning ${course || 'Azure, Python and System Design'} for free on MSDEVBUILD. Short practical lessons, hands-on simulations and a free certificate. If you're building your tech skills, try it with me 👇\n${pageUrl()}`;
+
+    const continueNow = () => { if (target) location.assign(target); };
+
+    const later = () => {
+      recordLessonDismissed(KEY);
+      track('start_popup_later');
+      dlg.close();
+      continueNow();
+    };
+
+    const thanks = (text: string) => {
+      go.href = target;
+      dlg.querySelector<HTMLElement>('[data-mss-thanks]')!.textContent = text;
+      step('thanks');
+    };
+
+    const bind = () => {
+      dlg.querySelectorAll('[data-mss-later]').forEach((b) => b.addEventListener('click', later));
+      dlg.addEventListener('cancel', (e) => { e.preventDefault(); later(); }); // Esc
+
+      dlg.querySelector('[data-mss-coffee]')!.addEventListener('click', () => {
+        // The link opens Buy Me a Coffee in a new tab; this tab waits to start the course.
+        recordSupportAction('coffee');
+        track('buy_me_a_coffee_clicked', { from: 'start' });
+        thanks('Your coffee helps us build the next free lesson.');
+      });
+
+      dlg.querySelector('[data-mss-open-share]')!.addEventListener('click', () => {
+        track('start_popup_share_opened');
+        step('share');
+      });
+      dlg.querySelector('[data-mss-back]')!.addEventListener('click', () => step('ask'));
+
+      const nativeBtn = dlg.querySelector<HTMLButtonElement>('[data-mss-chan="native"]')!;
+      if (typeof navigator.share === 'function') nativeBtn.hidden = false;
+
+      const shared = (channel: string) => {
+        // Any share counts as the referral choice (stored as "linkedin" = referral_completed).
+        recordSupportAction('linkedin');
+        track('start_popup_shared', { channel });
+        thanks('Thanks for telling your friends. Every share helps another learner find us.');
+      };
+
+      dlg.querySelectorAll<HTMLButtonElement>('[data-mss-chan]').forEach((b) => b.addEventListener('click', async () => {
+        const ch = b.dataset.mssChan!;
+        const text = msg.value.trim() || defaultMessage();
+        const enc = encodeURIComponent;
+        if (ch === 'native') {
+          try { await navigator.share({ title: 'MSDEVBUILD', text }); shared(ch); } catch { /* cancelled */ }
+          return;
+        }
+        if (ch === 'copy') {
+          try { await navigator.clipboard.writeText(text); } catch { msg.select(); document.execCommand?.('copy'); }
+          copyLabel.textContent = 'Copied!';
+          setTimeout(() => (copyLabel.textContent = 'Copy message'), 1800);
+          shared(ch);
+          return;
+        }
+        const href = {
+          whatsapp: `https://wa.me/?text=${enc(text)}`,
+          linkedin: `https://www.linkedin.com/feed/?shareActive=true&text=${enc(text)}`,
+          x: `https://x.com/intent/post?text=${enc(text)}`,
+          email: `mailto:?subject=${enc(`Learning ${course || 'with MSDEVBUILD'} for free`)}&body=${enc(text)}`,
+        }[ch];
+        if (!href) return;
+        if (ch === 'email') location.href = href; else window.open(href, '_blank', 'noopener');
+        shared(ch);
+      }));
+    };
+
+    // Intercept the first Start learning click (left click, no modifier keys).
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>(LINKS);
+      if (!a || !a.href || dlg.open) return;
+      if (!featureOn('supportPrompt') || !shouldShow(readSupportPrompt(), KEY)) return;
+      e.preventDefault();
+      setup();
+      target = a.href;
+      setCourse(a.dataset.course || pageCourse);
+      msg.value = defaultMessage();
+      step('ask');
+      dlg.showModal();
+      track('start_popup_impression');
+    });
+
+  }
+</script>

@@ -10,13 +10,17 @@
  * Card helpers: .cd-banner(-code/-name), .cd-card-in, .cd-price, .cd-card-btn,
  *        [data-start-learning], [data-cd-progress] (filled by paintLearn), .cd-inc, .cd-facts, .cd-note.
  */
+import StartLearningPopup from '../StartLearningPopup.astro';
+
 interface Props {
   eyebrow: string;
+  /** Course name for the first Start learning popup's share message (defaults to heading). */
+  course?: string;
   heading: string;
   subtitle: string;
   breadcrumbs?: { name: string; url: string }[];
 }
-const { eyebrow, heading, subtitle, breadcrumbs: crumbs = [] } = Astro.props;
+const { eyebrow, heading, subtitle, course, breadcrumbs: crumbs = [] } = Astro.props;
 ---
 <section class="cd-hero" aria-labelledby="cd-title">
   <div class="cd-wrap cd-hero-in">
@@ -42,6 +46,7 @@ const { eyebrow, heading, subtitle, breadcrumbs: crumbs = [] } = Astro.props;
   </aside>
   <div class="cd-body"><slot /></div>
 </div>
+<StartLearningPopup course={course ?? crumbs[crumbs.length - 1]?.name ?? heading} />
 
 <style is:global>
   @layer components {
