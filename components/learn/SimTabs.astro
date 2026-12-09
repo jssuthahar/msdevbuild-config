@@ -72,11 +72,15 @@ const panels = await Promise.all(tabs.map((t) => Astro.slots.render(`tab-${t.id}
       select(a.dataset.simTab!, a.dataset.simExtra ?? a.dataset.simLab);
       scroll(true);
     });
-    // Deep links: #sim-<tab> or #sim-<tab>-<extra>
+    // Deep links: #sim-<tab> or #sim-<tab>-<extra>. Tab ids may contain hyphens (e.g. "user-flow"),
+    // so match the page's real ids, longest first, instead of splitting on the first hyphen.
+    const byLength = [...ids].sort((a, b) => b.length - a.length);
     const fromHash = () => {
-      const m = location.hash.match(/^#sim-([a-z0-9]+)(?:-([\w-]+))?$/);
-      if (!m || !ids.includes(m[1])) return;
-      select(m[1], m[2]);
+      if (!location.hash.startsWith('#sim-')) return;
+      const rest = decodeURIComponent(location.hash.slice(5));
+      const name = byLength.find((id) => rest === id || rest.startsWith(`${id}-`));
+      if (!name) return;
+      select(name, rest.length > name.length ? rest.slice(name.length + 1) : undefined);
       scroll(false);
     };
     fromHash();

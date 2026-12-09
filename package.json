@@ -12,6 +12,9 @@
     "astro-component",
     "msdevbuild"
   ],
+  "scripts": {
+    "test": "node --test tests/*.test.ts"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./brand": "./src/brand.ts",
@@ -33,10 +36,13 @@
     "./exam/types": "./src/exam/types.ts",
     "./sim": "./src/sim/schema.ts",
     "./sim/run": "./src/sim/run.ts",
-    "./sim/sound": "./src/sim/sound.ts"
+    "./sim/sound": "./src/sim/sound.ts",
+    "./support": "./src/support.ts",
+    "./scenes": "./src/scenes.ts"
   },
   "files": [
     "components",
+    "scenes",
     "scripts",
     "src",
     "styles"

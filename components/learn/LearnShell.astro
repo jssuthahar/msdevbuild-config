@@ -5,6 +5,7 @@
  * On phones the menu becomes a slide-out drawer opened from a sticky button.
  */
 import LearnSidebar from './LearnSidebar.astro';
+import SupportReferralPopup from '../SupportReferralPopup.astro';
 import { publishedItems, type LearnCourse } from '../../src/learn';
 
 interface Lesson { url: string; title: string }
@@ -16,8 +17,10 @@ interface Props {
   next?: Lesson;
   sections?: { slug: string; text: string }[];
   shareText?: string;
+  /** The support & referral popup on lesson pages. Pass false where nothing may interrupt (e.g. a timed page). */
+  supportPrompt?: boolean;
 }
-const { course, currentKey, prev, next, sections = [], shareText } = Astro.props;
+const { course, currentKey, prev, next, sections = [], shareText, supportPrompt = true } = Astro.props;
 const hasAside = Astro.slots.has('aside');
 const published = publishedItems(course);
 const position = currentKey ? published.findIndex((t) => t.key === currentKey) + 1 : 0;
@@ -60,6 +63,7 @@ const isLesson = position > 0;
     </div>
   </div>
 </div>
+{isLesson && supportPrompt && <SupportReferralPopup lessonId={`${course.code}/${currentKey}`} course={course.code} />}
 <script>
   const menu = document.getElementById('lesson-menu');
   const scrim = document.getElementById('menu-scrim');

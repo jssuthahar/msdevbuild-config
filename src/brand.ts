@@ -19,6 +19,17 @@ export const BRAND = {
   support: { url: 'https://buymeacoffee.com/jssuthahar', label: 'Buy me a coffee' },
 } as const;
 
+/**
+ * The support & referral popup on lesson pages (components/SupportReferralPopup.astro).
+ * Coffee uses BRAND.support.url; LinkedIn shares `shareUrl` with `shareMessage`.
+ */
+export const SUPPORT_PROMPT = {
+  shareUrl: 'https://www.msdevbuild.com/',
+  shareMessage: "I'm learning with MSDEVBUILD, a platform offering practical Azure, Python and System Design learning resources. If you're building your technical skills, check it out!",
+  /** After the page has loaded. The brief asks for about 3 to 5 seconds. */
+  delayMs: 4000,
+} as const;
+
 export type NetworkId = 'home' | 'profile' | 'edit';
 export interface NetworkLink { id: NetworkId; label: string; href: string; icon: string }
 
