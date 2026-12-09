@@ -6,6 +6,7 @@
  *
  * Two kinds:
  *   Hand-made:  <StickScene scene="az-scale-out" caption="…" />          (../scenes/<id>.js)
+ *               or scene="<file>/<id>" when one file registers several scenes
  *   Template:   <StickScene template="gate" data={{ gate: 'NSG', good: 'HTTPS :443', bad: 'SSH :22', target: 'VM' }} caption="…" />
  *               (../scenes/templates.js; see SceneSpec in ../src/scenes.ts for each template's data)
  *   Or pass a whole spec: <StickScene spec={spec} />
@@ -78,7 +79,7 @@ const { label, height = 230, play = 'view' } = p;
 
 <script>
   type Tpl = Record<string, (d: unknown) => unknown>;
-  const scenes = import.meta.glob(['../scenes/*.js', '!../scenes/stick.js', '!../scenes/templates.js']);
+  const scenes = import.meta.glob(['../scenes/*.js', '!../scenes/stick.js', '!../scenes/kit.js', '!../scenes/templates.js']);
   const slots = [...document.querySelectorAll<HTMLElement>('.stick-slot:not([data-ready])')];
 
   function mount(slot: HTMLElement, id: string) {
@@ -92,7 +93,7 @@ const { label, height = 230, play = 'view' } = p;
 
   if (slots.length) {
     slots.forEach((s) => (s.dataset.ready = '1'));
-    void import('../scenes/stick.js').then(async () => {
+    void import('../scenes/stick.js').then(() => import('../scenes/kit.js')).then(async () => {
       const w = window as unknown as { SCENES: Record<string, unknown>; STICK_TPL: Tpl };
       w.SCENES = w.SCENES || {};
       if (slots.some((s) => s.dataset.tpl)) await import('../scenes/templates.js');
@@ -106,9 +107,10 @@ const { label, height = 230, play = 'view' } = p;
           mount(slot, id);
           return;
         }
-        const id = slot.dataset.scene!;
-        const load = scenes[`../scenes/${id}.js`];
-        if (!load) return console.warn(`StickScene: no scene file ../scenes/${id}.js`);
+        // "file/scene" when one file holds several scenes, else the file is named after the scene.
+        const [file, id] = slot.dataset.scene!.includes('/') ? slot.dataset.scene!.split('/') : [slot.dataset.scene!, slot.dataset.scene!];
+        const load = scenes[`../scenes/${file}.js`];
+        if (!load) return console.warn(`StickScene: no scene file ../scenes/${file}.js`);
         await load();
         mount(slot, id);
       });

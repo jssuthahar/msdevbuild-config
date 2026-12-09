@@ -1,4 +1,4 @@
-// Reusable lesson scenes: one drawing and motion per template, filled with a
+// Reusable lesson scenes (helpers in kit.js): one drawing and motion per template, filled with a
 // lesson's own words. Load after stick.js. StickScene.astro registers each use:
 //   SCENES[id] = STICK_TPL[name](data)
 // Templates: checklist, compare, flow, gate, router, stack, store, lever, belt.
@@ -7,100 +7,8 @@
   const R = window.RIG;
   const TPL = (window.STICK_TPL = window.STICK_TPL || {});
   const { C, E, P, mix, legs, fig, inkFill, rr, ln, circle, text, seg, breathe, pulse, lp, sparks, bubble, pill, tick, tickBadge, plane, arcPt, stand } = R;
-  const GREEN = '#dafbe1';
+  const { GREEN, str, bump, fit, label, wrap, lines, REST, presenter, cheerPose, box, parcel, xMark } = window.STICK_KIT;
   const W = 400;
-
-  /* ------------------------------------------------------------ helpers */
-  const str = (v, n = 60) => String(v ?? '').slice(0, n);
-  const bump = (T, a, b, c, d) => E.soft(seg(T, a, b)) * (1 - E.soft(seg(T, c, d)));
-  function fit(g, s, maxW, size) {
-    let z = size;
-    while (z > 7 && R.tw(g, s, z) > maxW) z -= 0.5;
-    let t = s;
-    if (R.tw(g, t, z) > maxW) {
-      while (t.length > 1 && R.tw(g, `${t}…`, z) > maxW) t = t.slice(0, -1);
-      t = `${t.trimEnd()}…`;
-    }
-    return [t, z];
-  }
-  function label(g, s, x, y, maxW, size, col, align) {
-    const [t, z] = fit(g, s, maxW, size);
-    text(g, t, x, y, z, col, align);
-  }
-  /** Up to `max` lines that each fit maxW at `size` (the last one may be truncated). */
-  function wrap(g, s, maxW, size, max) {
-    const words = s.split(/\s+/).filter(Boolean);
-    const lines = [];
-    let cur = '';
-    for (const w of words) {
-      const next = cur ? `${cur} ${w}` : w;
-      if (R.tw(g, next, size) <= maxW || !cur) cur = next;
-      else { lines.push(cur); cur = w; }
-    }
-    if (cur) lines.push(cur);
-    if (lines.length > max) { lines.length = max; lines[max - 1] += ' …'; }
-    return lines.map((l) => fit(g, l, maxW, size)[0]);
-  }
-  function lines(g, s, cx, y, maxW, size, col, max, lh) {
-    const ls = wrap(g, s, maxW, size, max);
-    const top = y - ((ls.length - 1) * lh) / 2;
-    ls.forEach((l, i) => text(g, l, cx, top + i * lh, size, col));
-  }
-  const REST = () => P({ hF: [12, -60], hB: [-4, -52], head: [8, -116] });
-  /** The presenter: holds a pointer stick and aims it at world points. aims = [[point, k], …]. */
-  function presenter(g, S, x, sx, aims, extra) {
-    let pose = breathe(REST(), S.t);
-    const T = S.on ? S.u * S.dur : -1;
-    if (T < 0) {
-      const look = pulse(S.t, 6, 2.5, 1.6);
-      pose.head = [8 + look * 3, -116 + look * 2];
-    }
-    for (const [pt, k] of aims) {
-      if (k <= 0.001) continue;
-      const sh = [x + sx * 2, -82];
-      const d = Math.hypot(pt[0] - sh[0], pt[1] - sh[1]) || 1;
-      const hand = [sh[0] + ((pt[0] - sh[0]) / d) * 30, sh[1] + ((pt[1] - sh[1]) / d) * 30];
-      pose = mix(pose, P({ hF: lp(hand, x, 0, sx), hB: [-4, -52], head: [10, -115], chest: [3, -90] }), k);
-    }
-    if (extra) pose = extra(pose);
-    pose = legs(pose, 0, 0, { arms: false });
-    const J = fig(g, pose, x, 0, { sx, wave: S.wave, wt: S.wt });
-    if (J && J.w && J.w.handF) {
-      const h = J.w.handF;
-      const sh = [x + sx * 2, -82];
-      const d = Math.hypot(h[0] - sh[0], h[1] - sh[1]) || 1;
-      const u = [(h[0] - sh[0]) / d, (h[1] - sh[1]) / d];
-      ln(g, h[0], h[1], h[0] + u[0] * 30, h[1] + u[1] * 30, 2.2, C.umber);
-      circle(g, h[0] + u[0] * 31, h[1] + u[1] * 31, 2.2);
-      inkFill(g, C.butterHi, 1);
-      R.frontArm(g, J);
-    }
-    return J;
-  }
-  const cheerPose = (k) => (pose) => mix(pose, P({ hF: [12, -62], hB: [-6, -132], head: [6, -118] }), k);
-  function box(g, x, y, w, h, fill, lw) {
-    rr(g, x, y, w, h, 5);
-    inkFill(g, fill || C.paper, lw || 1.5);
-  }
-  function parcel(g, cx, y, s, fill, alpha) {
-    if (alpha <= 0.01) return 0;
-    g.save();
-    g.globalAlpha = alpha;
-    const [t, z] = fit(g, s, 70, 8.5);
-    const w = Math.max(30, R.tw(g, t, z) + 12);
-    rr(g, cx - w / 2, y - 20, w, 20, 3);
-    inkFill(g, fill || C.wood, 1.3);
-    text(g, t, cx, y - 6.5, z, C.umber);
-    g.restore();
-    return w;
-  }
-  const xMark = (g, x, y, k) => {
-    if (k <= 0.01) return;
-    g.save(); g.translate(x, y); g.scale(k, k);
-    circle(g, 0, 0, 7); inkFill(g, C.red, 1.2, C.redInk);
-    ln(g, -3, -3, 3, 3, 1.6, C.redInk); ln(g, 3, -3, -3, 3, 1.6, C.redInk);
-    g.restore();
-  };
 
   /* ------------------------------------------------------- 1. checklist */
   // { title, items: [2..4] } : the presenter ticks each key point on a board.

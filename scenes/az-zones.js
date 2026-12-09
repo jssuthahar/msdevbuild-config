@@ -46,7 +46,7 @@
     draw(g, S) {
       const T = S.on ? S.u * this.dur : -1;
       let pose = breathe(P({ hF: [12, -60], hB: [-4, -52], head: [8, -116] }), S.t);
-      let cloudX = 100, cloudY = -195, cloudA = 0, down = 0, flash = 0, sayK = 0;
+      let cloudX = 82, cloudY = -195, cloudA = 0, down = 0, flash = 0, sayK = 0;
       if (T < 0) {
         const look = pulse(S.t, 6, 2.5, 1.6);
         pose.head = [8 + look * 4, -116 - look * 2];
@@ -88,7 +88,7 @@
 
       cloud(g, cloudX, cloudY, cloudA);
       if (flash) {
-        poly(g, [[cloudX - 12, cloudY + 12], [cloudX - 20, cloudY + 30], [cloudX - 11, cloudY + 30], [cloudX - 18, cloudY + 52]], false);
+        poly(g, [[cloudX + 2, cloudY + 12], [cloudX - 6, cloudY + 30], [cloudX + 3, cloudY + 30], [cloudX - 4, cloudY + 52]], false);
         g.strokeStyle = '#f59e0b'; g.lineWidth = 3; g.stroke();
       }
 
