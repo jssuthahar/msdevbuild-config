@@ -17,6 +17,9 @@ export const BRAND = {
   blog: 'https://blog.msdevbuild.com',
   azure: 'https://azure.msdevbuild.com',
   support: { url: 'https://buymeacoffee.com/jssuthahar', label: 'Buy me a coffee' },
+  /** Footer and About page on every site: keeps MSDEVBUILD apart from Microsoft's MSBuild / Microsoft Build. */
+  independence:
+    'MSDEVBUILD (Multi-Stack Dev Build) is an independent learning platform and is not affiliated with or endorsed by Microsoft or GitHub. Exam codes such as AZ-900 refer to Microsoft exams; all practice material here is original.',
 } as const;
 
 /**
@@ -94,3 +97,38 @@ export const SOCIAL: readonly SocialLink[] = [
   { id: 'whatsapp', name: 'WhatsApp channel', href: 'https://whatsapp.com/channel/0029Va5j2rHEFeXcTlUhQB0J', icon: '✆', color: '#25d366' },
   { id: 'linkedin-org', name: 'MSDEVBUILD on LinkedIn', href: 'https://www.linkedin.com/company/31318247/', icon: 'in', color: '#0a66c2', org: true },
 ];
+
+/**
+ * One MSDEVBUILD and one Suthahar across every subdomain (www, azure, blog, suthahar).
+ * Every site's JSON-LD uses these @ids, so search engines and AI assistants merge
+ * them into a single Organization and a single Person instead of four of each.
+ * The Organization lives on the main domain; the Person on the author page.
+ */
+export const ENTITY = {
+  orgId: 'https://www.msdevbuild.com/#organization',
+  personId: 'https://suthahar.msdevbuild.com/#person',
+} as const;
+
+/** The brand's own channels (not Suthahar's personal accounts). */
+export const ORG_SAME_AS = [
+  'https://www.youtube.com/@MSDEVBUILD',
+  'https://www.linkedin.com/company/31318247/',
+  'https://www.instagram.com/msdevbuild/',
+  'https://whatsapp.com/channel/0029Va5j2rHEFeXcTlUhQB0J',
+] as const;
+
+/** The shared Organization node: identical on every page of every site. */
+export function orgNode(): Record<string, unknown> {
+  return {
+    '@type': 'Organization',
+    '@id': ENTITY.orgId,
+    name: BRAND.org,
+    alternateName: [BRAND.orgFull, `${BRAND.org} (${BRAND.orgFull})`],
+    url: 'https://www.msdevbuild.com/',
+    logo: 'https://www.msdevbuild.com/icon-512.png',
+    description: `${BRAND.org} (${BRAND.orgFull}) is a free learning platform for Azure certification practice, Python and system design, created by ${BRAND.author}.`,
+    disambiguatingDescription: BRAND.independence,
+    founder: { '@id': ENTITY.personId },
+    sameAs: [...ORG_SAME_AS],
+  };
+}
