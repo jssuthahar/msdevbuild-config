@@ -20,6 +20,7 @@
 import { FIREBASE, FIRESTORE_REST } from './firebase';
 import { COUNTRY_NAMES } from './country';
 import { ssoKeep, ssoToken, ssoSignOut, ssoState, ssoWatch } from './sso';
+import { oneTap, oneTapCancel, oneTapSignedOut } from './onetap';
 
 export interface Hint { uid: string; name: string; email: string; photo: string }
 export interface Profile { name: string; headline: string; bio: string; country: string; linkedin: string; github: string; website: string; updatedAt?: string }
@@ -118,7 +119,17 @@ export interface AccountOptions {
    * (localhost, previews) the default handler is used.
    */
   authHost?: string;
+  /**
+   * Google One Tap (src/onetap.ts): the OAuth client id (GOOGLE_CLIENT_ID in
+   * ./firebase). Set = a signed-out visitor who is signed in to Google is
+   * offered "Sign in as …", or signed in with no click once they have agreed
+   * before. Only on authHost and localhost, the origins the client allows.
+   */
+  googleClientId?: string;
 }
+
+/** localStorage: signed out on this site, so One Tap asks instead of signing straight back in. */
+const ONE_TAP_OUT = 'msdb-onetap-out';
 
 let opts: AccountOptions | null = null;
 /** Set while this site is signing someone in, so that sign-in is shared rather than undone. */
@@ -143,6 +154,8 @@ function getAuth() {
         // one is kept only while the shared session lives (src/sso.ts).
         if (!(await ssoKeep(u, !remembered))) { await m.signOut(auth); return; }
         setHint({ uid: u.uid, name: u.displayName || 'Reader', email: u.email || '', photo: u.photoURL || '' });
+        oneTapCancel();
+        try { localStorage.removeItem(ONE_TAP_OUT); } catch { /* blocked */ }
         return;
       }
       // Signed out here: signed in on another MSDEVBUILD site? Then sign in quietly.
@@ -152,6 +165,7 @@ function getAuth() {
         if (token) { try { fresh = true; await m.signInWithCustomToken(auth, token); return; } catch { fresh = false; } }
       }
       setHint(null);
+      offerOneTap();
     });
     m.getRedirectResult(auth).catch(() => {});
     return { auth, m };
@@ -182,9 +196,41 @@ export async function signIn() {
   window.dispatchEvent(new CustomEvent('msdb-sync', { detail: { state: 'idle' } }));
 }
 
+/**
+ * Google One Tap for a signed-out visitor, at most once per page. Automatic
+ * (no click) unless they signed out, here or on another MSDEVBUILD site.
+ */
+function offerOneTap() {
+  const id = opts?.googleClientId;
+  if (!id || hint()) return;
+  const host = location.hostname;
+  if (host !== opts!.authHost && host !== 'localhost' && host !== '127.0.0.1') return;
+  let out = ssoState() === 'out';
+  try { out ||= !!localStorage.getItem(ONE_TAP_OUT); } catch { /* blocked */ }
+  void oneTap({ clientId: id, autoSelect: !out, onCredential: (t) => void signInWithGoogleToken(t) });
+}
+
+/** One Tap's Google ID token → the same Firebase sign-in as the Sign in button. */
+async function signInWithGoogleToken(idToken: string) {
+  window.dispatchEvent(new CustomEvent('msdb-sync', { detail: { state: 'signing-in' } }));
+  fresh = true;
+  try {
+    const { auth, m } = await getAuth();
+    await auth.authStateReady?.(); // let the first (signed-out) report finish before signing in
+    fresh = true;
+    await m.signInWithCredential(auth, m.GoogleAuthProvider.credential(idToken));
+    window.dispatchEvent(new CustomEvent('msdb-sync', { detail: { state: 'idle' } }));
+  } catch (e) {
+    fresh = false;
+    window.dispatchEvent(new CustomEvent('msdb-sync', { detail: { state: 'error', code: (e as { code?: string }).code ?? '' } }));
+  }
+}
+
 /** Signs out here and on every MSDEVBUILD site. */
 export async function signOut() {
   if (!opts) return;
+  try { localStorage.setItem(ONE_TAP_OUT, '1'); } catch { /* blocked */ }
+  oneTapSignedOut();
   await ssoSignOut();
   const { auth, m } = await getAuth();
   await m.signOut(auth);
@@ -230,6 +276,12 @@ export function startAccount(options: AccountOptions) {
   if (h || back || ssoState() === 'in') {
     const go = () => void getAuth();
     'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 3000 }) : setTimeout(go, 1);
+  } else if (options.googleClientId) {
+    // Never signed in here and not elsewhere: Firebase stays unloaded; offer
+    // One Tap (Firebase loads only if they take it). Signed-in paths above
+    // offer it from onAuthStateChanged once they turn out signed out.
+    const ask = () => offerOneTap();
+    'requestIdleCallback' in window ? requestIdleCallback(ask, { timeout: 3000 }) : setTimeout(ask, 1);
   }
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;

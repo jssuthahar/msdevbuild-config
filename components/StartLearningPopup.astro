@@ -55,7 +55,7 @@ const { course = '' } = Astro.props;
     <h2 class="mss-title">Share with your friends</h2>
     <p class="mss-sub">We filled in a message for you. Change anything you like.</p>
     <label class="mss-label" for="mss-msg">Your message</label>
-    <textarea id="mss-msg" class="mss-msg" rows="5" data-mss-msg></textarea>
+    <textarea id="mss-msg" class="mss-msg" rows="8" data-mss-msg></textarea>
     <div class="mss-share-grid">
       <button type="button" class="mss-chan mss-native" data-mss-chan="native" hidden><span aria-hidden="true">📤</span> Share…</button>
       <button type="button" class="mss-chan" data-mss-chan="whatsapp" style="--c:#25d366"><span aria-hidden="true">🟢</span> WhatsApp</button>
@@ -151,7 +151,16 @@ const { course = '' } = Astro.props;
       : dlg.dataset.fallbackUrl || 'https://www.msdevbuild.com/');
 
     const defaultMessage = () =>
-      `I'm learning ${course || 'Azure, Python and System Design'} for free on MSDEVBUILD. Short practical lessons, hands-on simulations and a free certificate. If you're building your tech skills, try it with me 👇\n${pageUrl()}`;
+      [
+        `🚀 I've just started ${course || 'learning Azure, AI, Python and System Design'} on MSDEVBUILD, and it's completely free.`,
+        '',
+        '✅ Short lessons you can finish on a coffee break',
+        '✅ Hands-on simulations, so you learn by doing, not just reading',
+        '✅ Practice quizzes and a certificate when you finish',
+        '',
+        "If you've been meaning to level up your tech skills, join me 👇",
+        pageUrl(),
+      ].join('\n');
 
     const continueNow = () => { if (target) location.assign(target); };
 

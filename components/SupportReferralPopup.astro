@@ -19,7 +19,7 @@ import { BRAND, SUPPORT_PROMPT } from '../src/brand';
 
 interface Props { lessonId: string; course?: string }
 const { lessonId, course = '' } = Astro.props;
-const share = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(`${SUPPORT_PROMPT.shareMessage} ${SUPPORT_PROMPT.shareUrl}`)}`;
+const share = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(`${SUPPORT_PROMPT.shareMessage}\n${SUPPORT_PROMPT.shareUrl}`)}`;
 ---
 <section
   id="msdb-support"

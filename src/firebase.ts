@@ -25,5 +25,12 @@ export const FIREBASE = {
   appId: '1:716410365766:web:2bef18ffc01314eb51a747',
 } as const;
 
+/**
+ * Google OAuth web client of the project (the one Firebase's Google sign-in
+ * uses; public, it is in every Google sign-in link). Google One Tap needs it,
+ * with each site under its Authorized JavaScript origins (src/onetap.ts).
+ */
+export const GOOGLE_CLIENT_ID = '716410365766-c557e84uvmj8861f5ap3et698n43bmb4.apps.googleusercontent.com';
+
 /** Firestore REST base for the shared project. */
 export const FIRESTORE_REST = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents`;

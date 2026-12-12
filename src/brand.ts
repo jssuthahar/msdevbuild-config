@@ -25,7 +25,16 @@ export const BRAND = {
  */
 export const SUPPORT_PROMPT = {
   shareUrl: 'https://www.msdevbuild.com/',
-  shareMessage: "I'm learning with MSDEVBUILD, a platform offering practical Azure, Python and System Design learning resources. If you're building your technical skills, check it out!",
+  shareMessage: [
+    "I've been preparing for my Azure and AI certifications on MSDEVBUILD, and it's the most hands-on free resource I've found.",
+    '',
+    '☁️ Every lesson has a 3D simulation and a walkthrough of the Azure portal',
+    '🧪 Practice labs and full mock exams that feel like the real test',
+    '🐍 Python and System Design courses too',
+    '💸 All free, and you don\'t need an Azure account',
+    '',
+    "If you're studying for AZ-900, AI-901, AZ-104 or any of the new AI exams, try it with me 👇",
+  ].join('\n'),
   /** After the page has loaded. The brief asks for about 3 to 5 seconds. */
   delayMs: 4000,
 } as const;
