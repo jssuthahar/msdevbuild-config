@@ -51,7 +51,7 @@ const isLesson = position > 0;
         {isLesson && (
           <div class={`flex items-center gap-1.5 ${sections.length ? 'xl:ml-auto' : 'ml-auto'}`}>
             {prev ? <a href={prev.url} class="lb-btn lb-icon" aria-label={`Previous lesson: ${prev.title}`} title={prev.title}>❮<span class="lb-word">Prev</span></a> : <span class="lb-btn lb-icon lb-off" aria-hidden="true">❮</span>}
-            {next ? <a href={next.url} class="lb-btn lb-icon" aria-label={`Next lesson: ${next.title}`} title={next.title}><span class="lb-word">Next</span>❯</a> : <a href={course.final.href} class="lb-btn lb-icon" aria-label={course.final.label}>{course.final.label} ❯</a>}
+            {next ? <a href={next.url} class="lb-btn lb-icon" aria-label={`Next lesson: ${next.title}`} title={next.title}><span class="lb-word">Next</span>❯</a> : <a href={course.final.href} class="lb-btn lb-icon" aria-label={course.final.label}><span aria-hidden="true">🏁</span><span class="lb-word">{course.final.label}</span>❯</a>}
             {shareText && <button type="button" class="lb-btn lb-share" data-lb-share data-share-text={shareText} aria-label="Share this lesson"><span aria-hidden="true">📤</span><span class="lb-word">Share</span></button>}
           </div>
         )}
