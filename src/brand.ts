@@ -9,7 +9,7 @@ export const BRAND = {
   brandLine: 'MSDEVBUILD · Multi-Stack Dev Build',
   author: 'Suthahar Jegatheesan',
   authorTitle: 'Cloud, AI & Mobile Solutions Architect',
-  authorLocation: 'Malaysia',
+  authorLocation: 'India',
   profile: 'https://suthahar.msdevbuild.com',
   /** The learner's own profile, one page for every MSDEVBUILD site (lives on msdevbuild-home). */
   myProfile: 'https://www.msdevbuild.com/profile/',
