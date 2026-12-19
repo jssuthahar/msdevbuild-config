@@ -77,7 +77,8 @@ const what = topic ? `your ${topic} certificates` : 'your certificates';
   .msdb-pp-h { margin: 0; font-weight: 700; }
   .msdb-pp-sub { margin: .3rem 0 0; font-size: .88rem; color: var(--muted, #4a5163); }
   .msdb-pp-go { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 2.25rem; padding: .4rem 1rem; border-radius: 999px;
-    background: var(--accent, #0078d4); color: #fff !important; font-weight: 700; font-size: .88rem; text-decoration: none; }
+    /* --ink/--ink-text are the filled-button pair: --accent turns light blue in dark mode and white text fails contrast on it. */
+    background: var(--ink, var(--accent, #0078d4)); color: var(--ink-text, #fff) !important; font-weight: 700; font-size: .88rem; text-decoration: none; }
   .msdb-pp-go:hover { filter: brightness(1.08); }
   .msdb-pp-x { position: absolute; top: .35rem; right: .5rem; width: 2rem; height: 2rem; border: 0; border-radius: 999px; background: transparent;
     color: var(--muted, #4a5163); font-size: 1.2rem; cursor: pointer; }

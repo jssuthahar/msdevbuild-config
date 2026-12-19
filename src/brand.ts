@@ -124,6 +124,7 @@ export function orgNode(): Record<string, unknown> {
     '@id': ENTITY.orgId,
     name: BRAND.org,
     alternateName: [BRAND.orgFull, `${BRAND.org} (${BRAND.orgFull})`],
+    slogan: BRAND.orgFull,
     url: 'https://www.msdevbuild.com/',
     logo: 'https://www.msdevbuild.com/icon-512.png',
     description: `${BRAND.org} (${BRAND.orgFull}) is a free learning platform for Azure certification practice, Python and system design, created by ${BRAND.author}.`,
