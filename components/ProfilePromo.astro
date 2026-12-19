@@ -4,6 +4,10 @@
  *
  *   <ProfilePromo />                       card (course, certificate and progress pages)
  *   <ProfilePromo variant="strip" />       one line, above each site's footer
+ *   <ProfilePromo variant="path" />        three steps: create a profile, earn a certificate, show it
+ *                                          (end of every lesson and blog article; `pinned` on home pages)
+ *
+ * The strip is hidden on a page that shows the steps, so nobody is asked twice.
  *
  * Signed out: invites them to create a free profile. Signed in: reminds them their
  * certificates go onto it automatically. Hidden on the profile page itself, and for
@@ -12,19 +16,46 @@
  */
 import { BRAND } from '../src/brand';
 interface Props {
-  variant?: 'card' | 'strip';
+  variant?: 'card' | 'strip' | 'path';
   href?: string;
   /** What the learner is studying, for the card's wording, e.g. "Python", "AZ-900". */
   topic?: string;
+  /** Steps only: where the certificate is earned, e.g. the course's exam. Default: every course. */
+  certHref?: string;
+  /** Steps only: the button for it, e.g. "Mock exam". */
+  certLabel?: string;
+  /** Steps only: part of the page (home pages), so it has no close button and is never hidden. */
+  pinned?: boolean;
 }
-const { variant = 'card', href = BRAND.myProfile, topic } = Astro.props;
+const home = Astro.site?.host === 'www.msdevbuild.com';
+const { variant = 'card', href = home ? '/profile/' : BRAND.myProfile, topic, certLabel = 'Choose a course', pinned = false } = Astro.props;
+const certHref = Astro.props.certHref ?? (home ? '/courses/' : 'https://www.msdevbuild.com/courses/');
+const exam = !!Astro.props.certHref;
 const what = topic ? `your ${topic} certificates` : 'your certificates';
 ---
+{variant === 'path' ? (
+<aside class="msdb-pp msdb-pp-path" data-msdb-pp={pinned ? 'pinned' : ''} aria-label="Create your profile and earn a certificate" hidden={!pinned}>
+  <p class="msdb-pp-t">
+    <span data-auth-out>Create your free profile and earn {topic ? `your ${topic}` : 'a'} certificate</span>
+    <span data-auth-in>Earn {topic ? `your ${topic}` : 'a'} certificate and show it on your profile</span>
+  </p>
+  <ol class="msdb-pp-steps">
+    <li><b><span data-auth-out>Create your profile</span><span data-auth-in>Complete your profile</span></b><span>Your skills and experience at msdevbuild.com/u/you. Private until you publish.</span></li>
+    <li><b>Earn a certificate</b><span>{exam ? 'Finish the lessons and pass the exam.' : 'Pick a course in Azure, Python, System Design or AI and pass its exam.'} Free, issued by MSDEVBUILD.</span></li>
+    <li><b>Show it</b><span>It appears on your profile by itself. Share it on LinkedIn.</span></li>
+  </ol>
+  <p class="msdb-pp-act">
+    <a class="msdb-pp-b1" href={href}><span data-auth-out>Create my profile</span><span data-auth-in>Open my profile</span></a>
+    <a class="msdb-pp-b2" href={certHref}>{certLabel}</a>
+  </p>
+  {!pinned && <button type="button" class="msdb-pp-x" aria-label="Close" data-msdb-pp-x>×</button>}
+</aside>
+) : (
 <aside class={`msdb-pp msdb-pp-${variant}`} data-msdb-pp aria-label="Your MSDEVBUILD profile" hidden>
   <span class="msdb-pp-ic" aria-hidden="true">🏅</span>
   <div class="msdb-pp-tx">
     <p class="msdb-pp-h">
-      <span data-auth-out>Create your free MSDEVBUILD profile</span>
+      <span data-auth-out>Create your free MSDEVBUILD profile and earn a certificate</span>
       <span data-auth-in>Your profile shows {what} automatically</span>
     </p>
     {variant === 'card' && (
@@ -40,6 +71,7 @@ const what = topic ? `your ${topic} certificates` : 'your certificates';
   </a>
   <button type="button" class="msdb-pp-x" aria-label="Close" data-msdb-pp-x>×</button>
 </aside>
+)}
 
 <script>
   const KEY = 'msdb-pp-closed';
@@ -49,13 +81,13 @@ const what = topic ? `your ${topic} certificates` : 'your certificates';
     try { closed = Number(localStorage.getItem(KEY) || 0); } catch { /* blocked */ }
     const onProfile = /^\/profile\/?$/.test(location.pathname) || /^\/u\//.test(location.pathname);
     const hide = onProfile || Date.now() - closed < DAYS * 864e5;
-    document.querySelectorAll<HTMLElement>('[data-msdb-pp]').forEach((el) => {
+    document.querySelectorAll<HTMLElement>('[data-msdb-pp]:not([data-msdb-pp="pinned"])').forEach((el) => {
       el.hidden = hide;
       if (el.dataset.bound === '') return;
       el.dataset.bound = '';
       el.querySelector('[data-msdb-pp-x]')!.addEventListener('click', () => {
         try { localStorage.setItem(KEY, String(Date.now())); } catch { /* blocked */ }
-        document.querySelectorAll<HTMLElement>('[data-msdb-pp]').forEach((x) => (x.hidden = true));
+        document.querySelectorAll<HTMLElement>('[data-msdb-pp]:not([data-msdb-pp="pinned"])').forEach((x) => (x.hidden = true));
       });
     });
   };
@@ -70,6 +102,27 @@ const what = topic ? `your ${topic} certificates` : 'your certificates';
     background: linear-gradient(120deg, color-mix(in srgb, var(--accent, #0078d4) 10%, transparent), color-mix(in srgb, #8a3ffc 8%, transparent)); }
   .msdb-pp-strip { justify-content: center; flex-wrap: wrap; gap: .4rem .8rem; padding: .7rem 3rem; font-size: .9rem; text-align: center;
     border-top: 1px solid var(--border, #d5dfea); background: color-mix(in srgb, var(--accent, #0078d4) 7%, transparent); }
+  body:has(.msdb-pp-path:not([hidden])) .msdb-pp-strip { display: none; }
+  .msdb-pp-path { display: block; container-type: inline-size; margin: 2.5rem 0 1rem; padding: clamp(1.2rem, 3vw, 1.9rem); border: 1px solid color-mix(in srgb, #2b9bf0 45%, transparent); border-radius: 1.2rem;
+    background: linear-gradient(120deg, color-mix(in srgb, #0078d4 13%, transparent), color-mix(in srgb, #7c5cf0 9%, transparent)); color: inherit; }
+  .msdb-pp-t { margin: 0; padding-right: 2rem; font-size: clamp(1.2rem, 2.4vw, 1.55rem); font-weight: 750; line-height: 1.25; letter-spacing: -.02em; text-wrap: balance; }
+  .msdb-pp-path .msdb-pp-steps { display: grid; gap: 1.1rem 1.6rem; margin: 1.3rem 0 0; padding: 0; list-style: none; counter-reset: pp; }
+  .msdb-pp-path .msdb-pp-steps li { position: relative; margin: 0; padding: .15rem 0 0 2.9rem; counter-increment: pp; line-height: 1.5; }
+  .msdb-pp-path .msdb-pp-steps li::before { content: counter(pp); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: #0f6cbd; color: #fff; font-weight: 750; }
+  .msdb-pp-path .msdb-pp-steps b { display: block; }
+  .msdb-pp-path .msdb-pp-steps li > span { display: block; margin-top: .15rem; font-size: .92rem; color: color-mix(in srgb, currentColor 80%, transparent); }
+  .msdb-pp-path .msdb-pp-act { display: flex; flex-wrap: wrap; gap: .7rem; margin: 1.5rem 0 0; }
+  .msdb-pp-path .msdb-pp-act a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.3rem; border: 1px solid #0f6cbd; border-radius: .6rem; font-size: .95rem; font-weight: 700; text-decoration: none; }
+  .msdb-pp-path .msdb-pp-act a:hover { filter: brightness(1.1); }
+  .msdb-pp-path .msdb-pp-act a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  /* Signed out, the profile is the main button; signed in, the certificate is. */
+  .msdb-pp-path .msdb-pp-b1, html[data-auth='in'] .msdb-pp-path .msdb-pp-b2 { background: #0f6cbd; color: #fff !important; }
+  .msdb-pp-path .msdb-pp-b2, html[data-auth='in'] .msdb-pp-path .msdb-pp-b1 { background: transparent; color: inherit !important; border-color: color-mix(in srgb, currentColor 40%, transparent); }
+  html[data-auth='in'] .msdb-pp-path .msdb-pp-b2 { order: -1; border-color: #0f6cbd; }
+  .msdb-pp-path .msdb-pp-x { color: inherit; }
+  @container (min-width: 640px) { .msdb-pp-path .msdb-pp-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @container (max-width: 420px) { .msdb-pp-path .msdb-pp-act a { width: 100%; } }
+  @media print { .msdb-pp { display: none !important; } }
   .msdb-pp-ic { font-size: 1.9rem; line-height: 1; }
   .msdb-pp-strip .msdb-pp-ic { font-size: 1.1rem; }
   .msdb-pp-tx { flex: 1; min-width: 0; }

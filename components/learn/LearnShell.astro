@@ -5,6 +5,7 @@
  * On phones the menu becomes a slide-out drawer opened from a sticky button.
  */
 import LearnSidebar from './LearnSidebar.astro';
+import ProfilePromo from '../ProfilePromo.astro';
 import SupportReferralPopup from '../SupportReferralPopup.astro';
 import { publishedItems, type LearnCourse } from '../../src/learn';
 
@@ -25,6 +26,8 @@ const hasAside = Astro.slots.has('aside');
 const published = publishedItems(course);
 const position = currentKey ? published.findIndex((t) => t.key === currentKey) + 1 : 0;
 const isLesson = position > 0;
+/** A course without an exam ends on its dashboard: the steps then point to every course. */
+const exam = course.final.label === 'Dashboard' ? undefined : course.final;
 ---
 <div class="lg:flex">
   <aside id="lesson-menu" class="side-w3 fixed inset-y-0 left-0 z-[60] w-[18rem] -translate-x-full overflow-y-auto overscroll-contain border-r border-default shadow-xl transition-[transform,width] duration-300 lg:sticky lg:top-[var(--header-h)] lg:z-auto lg:h-[calc(100dvh-var(--header-h))] lg:translate-x-0 lg:shadow-none" aria-label="Lesson menu">
@@ -58,7 +61,10 @@ const isLesson = position > 0;
       </div>
     </div>
     <div class="flex gap-10 px-4 py-6 sm:px-8 lg:py-8">
-      <div class="min-w-0 flex-1"><slot /></div>
+      <div class="min-w-0 flex-1">
+        <slot />
+        {isLesson && <div data-slide-skip><ProfilePromo variant="path" topic={exam && course.code} certHref={exam?.href} certLabel={exam && `Take the ${course.code} ${exam.label.toLowerCase()}`} /></div>}
+      </div>
       {hasAside && <aside class="page-aside hidden w-56 shrink-0 xl:block"><div class="sticky top-[calc(var(--header-h)+2rem)]"><slot name="aside" /></div></aside>}
     </div>
   </div>

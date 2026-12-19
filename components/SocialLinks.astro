@@ -4,10 +4,10 @@
  * MSDEVBUILD company page. Uses the site tokens --card, --card-line and --text.
  */
 import { SOCIAL, type SocialLink } from '../src/brand';
-interface Props { labels?: boolean; class?: string; links?: readonly SocialLink[] }
-const { labels = false, class: cls = '', links = SOCIAL } = Astro.props;
+interface Props { labels?: boolean; class?: string; links?: readonly SocialLink[]; label?: string }
+const { labels = false, class: cls = '', links = SOCIAL, label = 'Follow Suthahar' } = Astro.props;
 ---
-<ul class={`social-links flex flex-wrap items-center gap-2 ${cls}`} aria-label="Follow Suthahar">
+<ul class={`social-links flex flex-wrap items-center gap-2 ${cls}`} aria-label={label}>
   {links.filter((s) => labels || !s.org).map((s) => (
     <li>
       <a href={s.href} target="_blank" rel="noopener me" class={`social-a ${labels ? 'social-wide' : ''}`} aria-label={s.name} title={s.name} style={`--sc:${s.color}`}>

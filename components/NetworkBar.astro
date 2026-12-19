@@ -22,9 +22,11 @@ const HOME = 'https://www.msdevbuild.com';
 const local = (href: string) => (site === 'home' && href.startsWith(HOME) ? href.slice(HOME.length) : href);
 // Only "Edit profile" lights up (on /profile/); the site's own menu already marks Home.
 const current = site === 'home' && path.startsWith('/profile/') ? 'edit' : null;
+// Someone's profile page: "Edit profile" stays away until the script knows it is the visitor's own.
+const onProfile = site === 'home' && /^\/u\/(?!in\/)[^/]+\//.test(path);
 const [home, ...mine] = NETWORK.map((l) => ({ ...l, href: local(l.href) }));
 ---
-<nav class="msdb-net" aria-label="MSDEVBUILD" data-msdb-net data-home={local(HOME + '/')}>
+<nav class="msdb-net" aria-label="MSDEVBUILD" data-msdb-net data-home={local(HOME + '/')} data-not-mine={onProfile ? '' : undefined}>
     <div class="msdb-net-pill">
       <a href={home.href} title={home.label}><span class="msdb-net-ic" aria-hidden="true">{home.icon}</span><span class="msdb-net-t">{home.label}</span></a>
       {mine.map((l) => (
@@ -54,6 +56,8 @@ const [home, ...mine] = NETWORK.map((l) => ({ ...l, href: local(l.href) }));
         try { sessionStorage.setItem(KEY, JSON.stringify({ uid: h.uid, name })); } catch { /* blocked */ }
       }
     }
+    const viewing = bar.dataset.home === '/' ? location.pathname.match(/^\/u\/(?!in\/)([^/]+)/)?.[1] : undefined;
+    bar.toggleAttribute('data-not-mine', !!viewing && viewing !== name);
     a.href = name ? `${base}${name}/` : base;
     a.title = name ? 'Your public profile' : 'Community profiles (publish yours from Edit profile)';
     if (name && location.pathname === new URL(a.href, location.href).pathname) a.setAttribute('aria-current', 'page');
@@ -84,7 +88,7 @@ const [home, ...mine] = NETWORK.map((l) => ({ ...l, href: local(l.href) }));
   .msdb-net a:focus-visible { outline: 2px solid var(--accent, #0078d4); outline-offset: 1px; }
   /* "Edit profile" only for someone signed in (every site sets <html data-auth="in|out">). */
   .msdb-net a[data-net='edit'] { display: none; }
-  html[data-auth='in'] .msdb-net a[data-net='edit'] { display: inline-flex; }
+  html[data-auth='in'] .msdb-net:not([data-not-mine]) a[data-net='edit'] { display: inline-flex; }
   /* Smaller screens: icons only (the label stays for screen readers and as a tooltip). */
   @media (max-width: 1100px) {
     .msdb-net a { width: 1.85rem; padding: 0; justify-content: center; }

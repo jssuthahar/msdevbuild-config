@@ -1,14 +1,16 @@
 ---
+import { shareLinks } from '../src/share';
 /** Share a page: LinkedIn, X, WhatsApp, Facebook, copy link, or the device share sheet. */
 interface Props { url?: string; text: string; class?: string }
 const { url, text, class: cls = '' } = Astro.props;
+const href = shareLinks(url ?? new URL(Astro.url.pathname, Astro.site ?? Astro.url).href, text);
 ---
 <div class={`share-row flex flex-wrap items-center gap-2 ${cls}`} data-share-url={url ?? ''} data-share-text={text}>
   <span class="text-sm font-semibold">Share:</span>
-  <a class="share-b" data-net="linkedin" target="_blank" rel="noopener" href="#">in LinkedIn</a>
-  <a class="share-b" data-net="x" target="_blank" rel="noopener" href="#">𝕏 Post</a>
-  <a class="share-b" data-net="whatsapp" target="_blank" rel="noopener" href="#">💬 WhatsApp</a>
-  <a class="share-b" data-net="facebook" target="_blank" rel="noopener" href="#">f Facebook</a>
+  <a class="share-b" data-net="linkedin" target="_blank" rel="noopener" href={href.linkedin}>in LinkedIn</a>
+  <a class="share-b" data-net="x" target="_blank" rel="noopener" href={href.x}>𝕏 Post</a>
+  <a class="share-b" data-net="whatsapp" target="_blank" rel="noopener" href={href.whatsapp}>💬 WhatsApp</a>
+  <a class="share-b" data-net="facebook" target="_blank" rel="noopener" href={href.facebook}>f Facebook</a>
   <button type="button" class="share-b" data-net="copy">🔗 Copy link</button>
   <button type="button" class="share-b share-native" data-net="native" hidden>📤 Share…</button>
 </div>
@@ -17,16 +19,11 @@ const { url, text, class: cls = '' } = Astro.props;
   .share-b:hover { border-color: var(--accent); }
 </style>
 <script>
+  import { shareLinks } from '../src/share';
   document.querySelectorAll<HTMLElement>('.share-row').forEach((row) => {
     const url = () => row.dataset.shareUrl || location.href;
     const text = () => row.dataset.shareText || document.title;
-    const links: Record<string, () => string> = {
-      linkedin: () => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url())}`,
-      x: () => `https://twitter.com/intent/tweet?text=${encodeURIComponent(text())}&url=${encodeURIComponent(url())}`,
-      whatsapp: () => `https://wa.me/?text=${encodeURIComponent(`${text()} ${url()}`)}`,
-      facebook: () => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url())}`,
-    };
-    const paint = () => row.querySelectorAll<HTMLAnchorElement>('a[data-net]').forEach((a) => { a.href = links[a.dataset.net!](); });
+    const paint = () => row.querySelectorAll<HTMLAnchorElement>('a[data-net]').forEach((a) => { a.href = shareLinks(url(), text())[a.dataset.net as 'linkedin']; });
     paint();
     new MutationObserver(paint).observe(row, { attributes: true, attributeFilter: ['data-share-url', 'data-share-text'] });
     const native = row.querySelector<HTMLButtonElement>('.share-native')!;

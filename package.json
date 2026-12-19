@@ -37,6 +37,7 @@
     "./sim": "./src/sim/schema.ts",
     "./sim/run": "./src/sim/run.ts",
     "./sim/sound": "./src/sim/sound.ts",
+    "./share": "./src/share.ts",
     "./support": "./src/support.ts",
     "./scenes": "./src/scenes.ts"
   },

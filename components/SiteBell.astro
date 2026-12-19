@@ -24,7 +24,7 @@ const { site } = Astro.props;
       <button type="button" role="tab" data-bell-tab="live" aria-selected="false">Live</button>
     </div>
     <div data-bell-pane="updates" role="tabpanel">
-      <ul class="msdb-bell-list" data-bell-list><li class="msdb-bell-muted">Loading…</li></ul>
+      <ul class="msdb-bell-list" data-bell-list><li class="msdb-bell-muted msdb-bell-wait"></li></ul>
     </div>
     <div data-bell-pane="live" role="tabpanel" hidden>
       <section data-bell-live></section>
@@ -61,6 +61,7 @@ const { site } = Astro.props;
   .msdb-new { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent, #0078d4); transform: translateY(-.05rem); }
   .msdb-bell-body { font-size: .84rem; line-height: 1.45; color: var(--text-muted, #4a5163); }
   .msdb-bell-time { font-size: .72rem; color: var(--text-muted, #4a5163); }
+  .msdb-bell-wait::before { content: 'Loading…'; }
   .msdb-bell-muted { padding: .5rem .7rem; font-size: .82rem; color: var(--text-muted, #4a5163); margin: 0; }
   [data-bell-pane='live'] { padding: .5rem .9rem 1rem; }
   [data-bell-pane='live'] section + section { margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--border, #d5dfea); }
