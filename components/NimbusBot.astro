@@ -111,7 +111,7 @@ const id = `nb${Math.random().toString(36).slice(2, 8)}`;
       <g class="nb-acc nb-acc-5"><path d="M55 88l5 9 5-9" fill="#0078d4" stroke="#005a9e" stroke-width="1.5" stroke-linejoin="round" /><circle cx="60" cy="101" r="6.5" fill="#ffc83d" stroke="#c98a00" stroke-width="2" /><path d="M60 97.6l1 2.2 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z" fill="#fff6cf" /></g>
       <g class="nb-acc nb-acc-6"><path d="M43 47l3-14 7 7 7-11 7 11 7-7 3 14z" fill="#ffc83d" stroke="#c98a00" stroke-width="2" stroke-linejoin="round" /><circle cx="53" cy="43" r="2" fill="#e81123" /><circle cx="60" cy="42" r="2.2" fill="#0078d4" /><circle cx="67" cy="43" r="2" fill="#107c10" /></g>
       <!-- night: sleep cap and floating z's -->
-      <g class="nb-night"><path d="M78 53q8-20 30-10q-7 1-9 10z" fill="#3b4fa8" stroke="#1e2a6e" stroke-width="2" stroke-linejoin="round" /><path d="M79 52q10-3 20 1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" /><circle cx="108" cy="43" r="4" fill="#fff" stroke="#1e2a6e" stroke-width="1.5" /><text class="nb-z" x="100" y="28">z</text><text class="nb-z nb-z2" x="108" y="18">z</text></g>
+      <g class="nb-night"><path d="M78 53q8-20 30-10q-7 1-9 10z" fill="#3b4fa8" stroke="#1e2a6e" stroke-width="2" stroke-linejoin="round" /><path d="M79 52q10-3 20 1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" /><circle cx="108" cy="43" r="4" fill="#fff" stroke="#1e2a6e" stroke-width="1.5" /><path class="nb-z" d="M100.5 22.5h5l-5 5.5h5" /><path class="nb-z nb-z2" d="M108.5 14h3.6l-3.6 4h3.6" /></g>
     </g>
   </g>
 </svg>
@@ -206,8 +206,8 @@ const id = `nb${Math.random().toString(36).slice(2, 8)}`;
   .nb[data-level='1'] .nb-acc-1, .nb[data-level='2'] .nb-acc-2, .nb[data-level='3'] .nb-acc-3,
   .nb[data-level='4'] .nb-acc-4, .nb[data-level='5'] .nb-acc-5, .nb[data-level='6'] .nb-acc-6, .nb[data-night] .nb-night { display: inline; }
   .nb[data-night][data-level='3'] .nb-acc-3, .nb[data-night][data-level='6'] .nb-acc-6 { display: none; }
-  .nb-z { font: 800 11px system-ui, sans-serif; fill: #8fb3ff; transform-box: fill-box; animation: nb-z 2.6s ease-in-out infinite; }
-  .nb-z2 { font-size: 8px; animation-delay: 1.3s; }
+  .nb-z { fill: none; stroke: #8fb3ff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-box: fill-box; animation: nb-z 2.6s ease-in-out infinite; }
+  .nb-z2 { stroke-width: 1.6; animation-delay: 1.3s; }
   .nb[data-night] .nb-eye { animation: nb-blink 2.2s infinite; }
   .nb-think circle { fill: #fff; stroke: #0078d4; stroke-width: 2; }
   .nb-spark { fill: #ffc83d; transform-origin: center; }
