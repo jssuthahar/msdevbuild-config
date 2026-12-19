@@ -247,7 +247,8 @@ export function startAccount(options: AccountOptions) {
   document.documentElement.dataset.auth = h ? 'in' : 'out';
   window.msdbAccount ??= {
     user: hint,
-    idToken: async () => { const { auth } = await getAuth(); return auth.currentUser ? auth.currentUser.getIdToken() : null; },
+    // Wait for the remembered sign-in: before that, currentUser is null and a saved profile looks missing.
+    idToken: async () => { const { auth } = await getAuth(); await auth.authStateReady?.(); return auth.currentUser ? auth.currentUser.getIdToken() : null; },
     setDisplayName: async (name) => {
       const { auth, m } = await getAuth();
       if (!auth.currentUser) return;
