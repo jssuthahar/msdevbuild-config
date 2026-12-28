@@ -6,6 +6,6 @@
  *   Build:  sealPaper(spec, modules, lessons) from @msdevbuild/config/exam/build in a paper.json route
  *   Bank:   ExamSpec / ExamQuestion from @msdevbuild/config/exam/types
  */
-export { mountExam, type ExamOptions } from './ui';
+export { mountExam, type ExamOptions, type SignedExam } from './ui';
 export * from './engine';
 export type { SealedPaper, SealedQuestion } from './sealed';

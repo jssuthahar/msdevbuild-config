@@ -11,9 +11,11 @@
  *   counter, so time keeps running while the tab is closed.
  * - Grading resolves each hashed answer slot only after submission.
  *
- * Browser-only by the owner's choice (2026-12-01): this deters casual copying and
+ * On its own this is browser-only: it deters casual copying and
  * accidental resets. It cannot stop someone who clears site data or reads the
- * paper in dev tools, and the clock is the device clock.
+ * paper in dev tools, and the clock is the device clock. With ExamOptions.signed a server chooses
+ * the questions, keeps the time and marks the answers with this same code (msdevbuild-admin
+ * api/src/exam-engine.js, generated from this file: npm run exam:engine there after a change).
  */
 import { SEAL_SALT, slotInput, xorText, type SealedPaper, type SealedQuestion } from './sealed';
 
@@ -28,6 +30,8 @@ export interface Attempt {
   mode: ModeKey;
   uid: string;
   name: string;
+  /** The server's session, when it chose the questions and will mark this attempt. */
+  session?: string;
   paper: string;
   startedAt: number;
   deadline: number;
@@ -54,6 +58,8 @@ export interface Result {
   at: string;
   auto: boolean;
   byModule: Record<string, { earned: number; max: number }>;
+  /** Set when the server marked this attempt: its session, for the signed certificate. */
+  session?: string;
   questions: QuestionResult[];
 }
 
@@ -109,8 +115,8 @@ export function pickQuestions(paper: SealedPaper, mode: ModeKey, seen: Set<strin
   return shuffle(chosen);
 }
 
-export function newAttempt(paper: SealedPaper, mode: ModeKey, user: { uid: string; name: string }, seen: Set<string>, minutes = paper.modes[mode].minutes): Attempt {
-  const qs = pickQuestions(paper, mode, seen);
+export function newAttempt(paper: SealedPaper, mode: ModeKey, user: { uid: string; name: string }, seen: Set<string>, minutes = paper.modes[mode].minutes, server?: { session: string; qs: string[] }): Attempt {
+  const qs = server?.qs ?? pickQuestions(paper, mode, seen);
   const byId = new Map(paper.questions.map((q) => [q.i, q]));
   const orders: Record<string, string[]> = {};
   for (const id of qs) {
@@ -121,7 +127,7 @@ export function newAttempt(paper: SealedPaper, mode: ModeKey, user: { uid: strin
   const stamp = now.toString(36).toUpperCase();
   const rand = [...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
   return {
-    v: 1, id: `${paper.course.toUpperCase()}-${stamp}-${rand}`, course: paper.course, mode, uid: user.uid, name: user.name, paper: paper.version,
+    v: 1, id: `${paper.course.toUpperCase()}-${stamp}-${rand}`, course: paper.course, mode, uid: user.uid, name: user.name, ...(server ? { session: server.session } : {}), paper: paper.version,
     startedAt: now, deadline: now + minutes * 60_000, qs, orders, index: 0, answers: {}, events: [{ t: now, e: 'started' }], status: 'active',
   };
 }

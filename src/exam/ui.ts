@@ -25,7 +25,16 @@ interface Cfg {
   certHref?: string;
 }
 
+/** A server that chooses the questions and marks certification attempts, so the certificate can be signed. */
+export interface SignedExam {
+  /** `reason` when this attempt cannot be signed ('limit': too many today). May throw when unreachable. */
+  start: (course: string) => Promise<{ session: string; qs: string[] } | { reason: string }>;
+  /** null = not marked. */
+  submit: (session: string, answers: Attempt['answers']) => Promise<{ pct: number; passed: boolean } | null>;
+}
+
 export interface ExamOptions {
+  signed?: SignedExam;
   /** One line of code → highlighted HTML. Default: escaped text. */
   highlight?: (code: string) => string;
   /** Called once per graded attempt, after it is stored. */
@@ -42,6 +51,7 @@ const EVENT_LABEL: Record<string, string> = {
   'copy-attempt': 'Copy attempt blocked', 'paste-attempt': 'Paste attempt blocked', 'context-menu': 'Right-click blocked', 'shortcut-blocked': 'Keyboard shortcut blocked', 'print-attempt': 'Print attempt blocked',
   'screenshot-key': 'Print Screen key pressed', offline: 'Network disconnected', online: 'Network reconnected', 'time-warning': 'Time warning shown',
   'state-modified': 'Saved attempt data was changed outside the exam', 'paper-updated': 'Question bank updated during the attempt', 'other-tab': 'Exam changed in another tab',
+  'not-marked': 'The server could not mark this attempt',
   submitted: 'Submitted by the candidate', 'auto-submitted': 'Submitted automatically',
 };
 
@@ -83,6 +93,8 @@ export function mountExam(options: ExamOptions = {}) {
   let resumeTick = 0;
   let warned = new Set<string>();
   let saving: Promise<void> = Promise.resolve();
+  /** The candidate was told this attempt cannot be signed, and pressed Start again. */
+  let unsignedOk = false;
 
   /* ------------------------------------------------------------ candidate */
 
@@ -184,7 +196,30 @@ export function mountExam(options: ExamOptions = {}) {
     try {
       const p = await getPaper();
       const devMinutes = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('minutes')) || undefined : undefined;
-      att = newAttempt(p, mode(), u, recentlySeen(u.uid, cfg.course), devMinutes);
+      if (!p.questions.length) {
+        err.textContent = 'This examination is not open yet. Its questions are still being written.';
+        err.hidden = false;
+        btn.disabled = false;
+        return;
+      }
+      const m = mode();
+      let server: { session: string; qs: string[] } | undefined;
+      if (options.signed && cfg.modes[m].certifies && !unsignedOk) {
+        const label = btn.textContent;
+        btn.textContent = 'Preparing your exam…';
+        const got = await options.signed.start(cfg.course).catch(() => ({ reason: 'offline' }));
+        btn.textContent = label;
+        if ('session' in got && got.qs.every((id) => byId.has(id))) server = got;
+        else {
+          unsignedOk = true;
+          err.textContent = `${'reason' in got && got.reason === 'limit' ? 'You have used all signed attempts for today.' : 'The signing server is not available right now.'} You can try again later for a digitally signed certificate, or press Start again to take the exam now without a signature.`;
+          err.hidden = false;
+          btn.disabled = false;
+          return;
+        }
+      }
+      unsignedOk = false;
+      att = newAttempt(p, m, u, recentlySeen(u.uid, cfg.course), devMinutes, server);
       await persist();
       warned = new Set();
       enterExam();
@@ -512,6 +547,12 @@ export function mountExam(options: ExamOptions = {}) {
       $('[data-start-error]').hidden = false;
       return;
     }
+    // The server's mark is the one that counts for a signed certificate.
+    if (att.session && options.signed) {
+      const marked = await options.signed.submit(att.session, att.answers).catch(() => null);
+      if (marked) { result = { ...result, pct: marked.pct, passed: marked.passed, session: att.session }; }
+      else log('not-marked');
+    }
     const { questions: _q, ...summary } = result;
     addHistory({ attempt: att, result: summary });
     const m = cfg.modes[att.mode];
@@ -554,6 +595,7 @@ export function mountExam(options: ExamOptions = {}) {
     const facts: [string, string][] = [
       ['Candidate', a.name], ['Course', `${cfg.code} ${cfg.name}`], ['Examination', p.title], ['Type', m.label],
       ['Time taken', duration(r.secs)], ['Status', status], ['Attempt ID', a.id], ['Assessment date', new Date(r.at).toLocaleString()], ['Paper version', a.paper],
+      ...(a.session ? [['Marked by', r.session ? 'MSDEVBUILD server: certificate can be digitally signed' : 'This browser: the server could not be reached, so the certificate will not be signed'] as [string, string]] : []),
     ];
     $('[data-result-facts]').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
 
