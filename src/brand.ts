@@ -127,7 +127,7 @@ export function orgNode(): Record<string, unknown> {
     slogan: BRAND.orgFull,
     url: 'https://www.msdevbuild.com/',
     logo: 'https://www.msdevbuild.com/icon-512.png',
-    description: `${BRAND.org} (${BRAND.orgFull}) is a free learning platform for Azure certification practice, Python and system design, created by ${BRAND.author}.`,
+    description: `${BRAND.org} (${BRAND.orgFull}) is a free learning platform for Azure certification practice, AI, Python, system design and cyber security, created by ${BRAND.author}.`,
     disambiguatingDescription: BRAND.independence,
     founder: { '@id': ENTITY.personId },
     sameAs: [...ORG_SAME_AS],
